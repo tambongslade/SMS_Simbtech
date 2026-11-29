@@ -111,6 +111,19 @@ export default function TeachersAttendanceOverviewPage() {
   const [search, setSearch] = useState('');
   const [onlyIssues, setOnlyIssues] = useState(false);
   const [mode, setMode] = useState<ViewMode | null>(null); // null until the role is known
+  // Page tab: the attendance timetable or the teacher hours (kept in the address as #hours).
+  const [section, setSection] = useState<'timetable' | 'hours'>('timetable');
+  useEffect(() => {
+    if (window.location.hash === '#hours') setSection('hours');
+  }, []);
+  const chooseSection = (s: 'timetable' | 'hours') => {
+    setSection(s);
+    try {
+      window.history.replaceState(null, '', s === 'hours' ? '#hours' : window.location.pathname);
+    } catch {
+      /* not important */
+    }
+  };
   const [cycle, setCycle] = useState<string>('all'); // school view: 'all' or a period-set id
   const [classId, setClassId] = useState<number | null>(null);
   const [assignOpen, setAssignOpen] = useState(false);
@@ -640,6 +653,39 @@ export default function TeachersAttendanceOverviewPage() {
 
   return (
     <div className="p-3 md:p-4 space-y-2 w-full">
+      {/* Two tabs: the attendance timetable, and the teacher hours on their own. */}
+      <div className="inline-flex rounded-md border border-gray-300 overflow-hidden text-sm" role="tablist">
+        {([
+          { key: 'timetable', label: t('Timetable') },
+          { key: 'hours', label: t('Teacher hours') },
+        ] as { key: 'timetable' | 'hours'; label: string }[]).map(s => (
+          <button
+            key={s.key}
+            role="tab"
+            aria-selected={section === s.key}
+            onClick={() => chooseSection(s.key)}
+            className={`px-4 py-1.5 font-medium ${section === s.key ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      {section === 'hours' ? (
+        emptyMine ? (
+          <div className="p-6 text-center text-gray-500 bg-white rounded-lg shadow text-sm">
+            {t('No classes have been assigned to you yet. A Manager or Super Manager can assign them.')}
+          </div>
+        ) : (
+          <PeriodStatsPanel
+            date={anchor}
+            academicYearId={selectedAcademicYear?.id}
+            refreshKey={lastUpdated?.getTime()}
+            focusSubClassId={activeMode === 'class' ? classId : null}
+          />
+        )
+      ) : (
+      <>
       {/* Row 1: title, view tabs, cycle / class picker, assign button */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="text-base sm:text-lg font-bold text-gray-900 mr-1">{t('Teachers Attendance Overview')}</h2>
@@ -853,14 +899,7 @@ export default function TeachersAttendanceOverviewPage() {
       ) : (
         renderSchoolTables()
       )}
-
-      {!emptyMine && (
-        <PeriodStatsPanel
-          date={anchor}
-          academicYearId={selectedAcademicYear?.id}
-          refreshKey={lastUpdated?.getTime()}
-          focusSubClassId={activeMode === 'class' ? classId : null}
-        />
+      </>
       )}
 
       {canAssign && (
