@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+    ArrowsPointingInIcon,
     ArrowsPointingOutIcon,
     ArrowLeftIcon,
     ArrowUpIcon,
@@ -52,6 +53,33 @@ function readSaved<T>(key: string, fallback: T): T {
 
 function save(key: string, value: unknown) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
+}
+
+/**
+ * Real (browser) full screen for one element: hides the sidebar, header and browser bars.
+ * Esc or the same button leaves it. iPhones can only put a <video> full screen, so they
+ * fall back to that.
+ */
+function useFullscreen<T extends HTMLElement>() {
+    const ref = useRef<T>(null);
+    const [active, setActive] = useState(false);
+
+    useEffect(() => {
+        const onChange = () => setActive(!!ref.current && document.fullscreenElement === ref.current);
+        document.addEventListener('fullscreenchange', onChange);
+        return () => document.removeEventListener('fullscreenchange', onChange);
+    }, []);
+
+    const toggle = useCallback(() => {
+        const el = ref.current;
+        if (!el) return;
+        if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+        if (el.requestFullscreen) { el.requestFullscreen().catch(() => {}); return; }
+        const video = el.querySelector('video') as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+        video?.webkitEnterFullscreen?.();
+    }, []);
+
+    return { ref, active, toggle };
 }
 
 /** Slots for a layout, filled in from `start` and wrapped round the camera list. */
@@ -200,32 +228,20 @@ export default function CamerasPage() {
             {!loading && !error && focused === null && (
                 <div className={`grid gap-2 ${layout.cols}`}>
                     {current.map((channel, slot) => (
-                        <div key={`${slot}-${channel}`} className="relative rounded overflow-hidden">
-                            <CameraPlayer stream={`cam${channel}`} className="aspect-video" />
-                            <div className="absolute top-0 inset-x-0 flex items-center justify-between gap-2 px-2 py-1 bg-gradient-to-b from-black/70 to-transparent">
-                                <select
-                                    value={channel}
-                                    onChange={e => {
-                                        const next = [...current];
-                                        next[slot] = Number(e.target.value);
-                                        setCurrent(next);
-                                    }}
-                                    className="max-w-[75%] truncate rounded bg-black/40 border border-white/20 px-1.5 py-0.5 text-xs font-medium text-white hover:bg-black/60 focus:outline-none"
-                                    aria-label="Camera shown in this screen"
-                                >
-                                    {cameras.map(c => (
-                                        <option key={c.channel} value={c.channel} className="text-gray-900">{c.name}</option>
-                                    ))}
-                                </select>
-                                <button
-                                    onClick={() => setFocused(channel)}
-                                    className="p-1 rounded text-white/80 hover:text-white hover:bg-white/20"
-                                    aria-label={`Open ${nameOf(channel)}`}
-                                >
-                                    <ArrowsPointingOutIcon className="h-4 w-4" />
-                                </button>
-                            </div>
-                        </div>
+                        <GridTile
+                            key={`${slot}-${channel}`}
+                            channel={channel}
+                            cameras={cameras}
+                            name={nameOf(channel)}
+                            // 1 per screen: double-click or the button goes real full screen.
+                            single={layout.perPage === 1}
+                            onPick={ch => {
+                                const next = [...current];
+                                next[slot] = ch;
+                                setCurrent(next);
+                            }}
+                            onOpen={() => setFocused(channel)}
+                        />
                     ))}
                 </div>
             )}
@@ -241,6 +257,48 @@ export default function CamerasPage() {
                     onClose={() => setFocused(null)}
                 />
             )}
+        </div>
+    );
+}
+
+/** One screen of the grid. With 1 per screen it goes real full screen instead of the large view. */
+function GridTile({ channel, cameras, name, single, onPick, onOpen }: {
+    channel: number;
+    cameras: Camera[];
+    name: string;
+    single: boolean;
+    onPick: (channel: number) => void;
+    onOpen: () => void;
+}) {
+    const fs = useFullscreen<HTMLDivElement>();
+    const expand = single ? fs.toggle : onOpen;
+    const ExpandIcon = fs.active ? ArrowsPointingInIcon : ArrowsPointingOutIcon;
+
+    return (
+        <div ref={fs.ref} className="relative rounded overflow-hidden bg-black" onDoubleClick={single ? fs.toggle : undefined}>
+            <CameraPlayer stream={`cam${channel}`} className={fs.active ? 'w-full h-full' : 'aspect-video'} />
+            <div className="absolute top-0 inset-x-0 flex items-center justify-between gap-2 px-2 py-1 bg-gradient-to-b from-black/70 to-transparent">
+                <select
+                    value={channel}
+                    onChange={e => onPick(Number(e.target.value))}
+                    onDoubleClick={e => e.stopPropagation()}
+                    className="max-w-[75%] truncate rounded bg-black/40 border border-white/20 px-1.5 py-0.5 text-xs font-medium text-white hover:bg-black/60 focus:outline-none"
+                    aria-label="Camera shown in this screen"
+                >
+                    {cameras.map(c => (
+                        <option key={c.channel} value={c.channel} className="text-gray-900">{c.name}</option>
+                    ))}
+                </select>
+                <button
+                    onClick={expand}
+                    onDoubleClick={e => e.stopPropagation()}
+                    className="p-1 rounded text-white/80 hover:text-white hover:bg-white/20"
+                    aria-label={single ? (fs.active ? 'Exit full screen' : 'Full screen') : `Open ${name}`}
+                    title={single ? (fs.active ? 'Exit full screen (Esc)' : 'Full screen') : `Open ${name}`}
+                >
+                    <ExpandIcon className="h-4 w-4" />
+                </button>
+            </div>
         </div>
     );
 }
@@ -271,7 +329,7 @@ interface FocusedProps {
     onClose: () => void;
 }
 
-/** One camera, large, inside the page (the sidebar stays visible). */
+/** One camera, large, inside the page; its button or a double-click goes real full screen. */
 function FocusedCamera({ channel, cameras, canRename, canMove, onSwitch, onRenamed, onClose }: FocusedProps) {
     const [hd, setHd] = useState(false);
     const [sound, setSound] = useState(false);
@@ -280,6 +338,7 @@ function FocusedCamera({ channel, cameras, canRename, canMove, onSwitch, onRenam
     const [busy, setBusy] = useState(false);
     const [note, setNote] = useState('');
     const name = cameras.find(c => c.channel === channel)?.name ?? `Camera ${channel}`;
+    const fs = useFullscreen<HTMLDivElement>();
 
     useEffect(() => { setEditing(false); setNote(''); }, [channel]);
 
@@ -360,8 +419,17 @@ function FocusedCamera({ channel, cameras, canRename, canMove, onSwitch, onRenam
                     </button>
                 </div>
             </div>
-            <div className="relative flex-1 min-h-0 px-2 pb-2">
+            <div ref={fs.ref} onDoubleClick={fs.toggle} className={`relative flex-1 min-h-0 bg-black ${fs.active ? '' : 'px-2 pb-2'}`}>
                 <CameraPlayer key={`${channel}-${hd}`} stream={`cam${channel}${hd ? '_hd' : ''}`} muted={!sound} className="w-full h-full" />
+                <button
+                    onClick={fs.toggle}
+                    onDoubleClick={e => e.stopPropagation()}
+                    className="absolute top-2 right-3 p-1.5 rounded bg-black/40 text-white/80 hover:text-white hover:bg-black/70"
+                    aria-label={fs.active ? 'Exit full screen' : 'Full screen'}
+                    title={fs.active ? 'Exit full screen (Esc)' : 'Full screen'}
+                >
+                    {fs.active ? <ArrowsPointingInIcon className="h-5 w-5" /> : <ArrowsPointingOutIcon className="h-5 w-5" />}
+                </button>
                 {canMove && <PtzPad channel={channel} />}
             </div>
         </div>
@@ -409,7 +477,7 @@ function PtzPad({ channel }: { channel: number }) {
     );
 
     return (
-        <div className="absolute bottom-5 right-5">
+        <div className="absolute bottom-5 right-5" onDoubleClick={e => e.stopPropagation()}>
             <div className="relative h-32 w-32">
                 {btn('Turn up', 0, PTZ_SPEED, ArrowUpIcon, 'left-11 top-0')}
                 {btn('Turn left', -PTZ_SPEED, 0, ArrowLeftIcon, 'left-0 top-11')}
