@@ -17,6 +17,7 @@ import OneSignalInit from '@/components/OneSignalInit';
 import PushPrompt from '@/components/PushPrompt';
 import OfflineProvider from '@/components/offline/OfflineProvider';
 import OfflineBanner from '@/components/offline/OfflineBanner';
+import { MobileDateWheels } from '@/components/ui/MobileDateWheels';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -66,6 +67,8 @@ export default function RootLayout({
         <ChunkErrorReload />
         <CapacitorBackButton />
         <OneSignalInit />
+        {/* iPhone-style wheels for every date field on phones */}
+        <MobileDateWheels />
         <SWRProvider>
           <AuthProvider>
             <LanguageProvider>
