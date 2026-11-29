@@ -579,4 +579,27 @@ export const components: Record<string, string> = {
   'Enter each one out of 20; the sequence mark is worked out when all of them are in.': 'Saisissez chacun sur 20 ; la note de séquence est calculée quand tous sont saisis.',
   'Sequence mark': 'Note de séquence',
   'Exam': 'Examen',
+
+  // Report cards: sequence / term / annual
+  'Sequence report cards': 'Bulletins de séquence',
+  'One evaluation (Sequence 1 to 6)': 'Une évaluation (Séquence 1 à 6)',
+  'Term report cards': 'Bulletins trimestriels',
+  'The term’s sequences and their average': 'Les séquences du trimestre et leur moyenne',
+  'Annual report cards': 'Bulletins annuels',
+  'The three terms, the annual average and the decision': 'Les trois trimestres, la moyenne annuelle et la décision',
+  'Each subject shows the mark of every sequence of the term and the term mark (their average). Ranks and class statistics are on the term marks.':
+    'Chaque matière montre la note de chaque séquence du trimestre et la note du trimestre (leur moyenne). Les rangs et statistiques de classe portent sur les notes du trimestre.',
+  'Each subject shows the term marks and the annual mark, with the promotion decision.': 'Chaque matière montre les notes des trimestres et la note annuelle, avec la décision de passage.',
+  'Select a term': 'Choisir un trimestre',
+  'Select a class': 'Choisir une classe',
+  'Student (optional)': 'Élève (facultatif)',
+  'Whole class': 'Toute la classe',
+  'Download the whole class (PDF)': 'Télécharger toute la classe (PDF)',
+  'Download this student (PDF)': 'Télécharger cet élève (PDF)',
+  'Generating…': 'Génération…',
+  'Preparing the report cards… this can take a minute for a whole class.': 'Préparation des bulletins… cela peut prendre une minute pour une classe entière.',
+  'Report cards downloaded.': 'Bulletins téléchargés.',
+  'Could not generate the report cards.': 'Impossible de générer les bulletins.',
+  'A student’s own card follows the fee rule of sequence report cards (fees must be up to date unless you have the right to bypass it).':
+    "Le bulletin d'un élève suit la règle des frais des bulletins de séquence (frais à jour, sauf si vous avez le droit de passer outre).",
 };

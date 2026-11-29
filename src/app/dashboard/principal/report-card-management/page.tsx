@@ -8,6 +8,7 @@ import { useAuth } from '@/components/context/AuthContext';
 import apiService from '@/lib/apiService';
 import { sortSubClassesByLevel } from '@/lib/classOrdering';
 import { saveFile } from '@/lib/download';
+import { ReportCardsByKind } from '@/components/reports/ReportCardsByKind';
 
 // --- Types ---
 type SelectOption = {
@@ -76,7 +77,8 @@ type ReportAvailability = {
 };
 
 // --- Main Page Component ---
-export default function PrincipalReportCardManagementPage() {
+// Sequence report cards (one evaluation); the page adds the term / annual choice above it.
+function SequenceReportCards() {
     const { selectedAcademicYear } = useAuth();
 
     // Data States
@@ -748,4 +750,8 @@ export default function PrincipalReportCardManagementPage() {
             </div>
         </div>
     );
-} 
+}
+
+export default function PrincipalReportCardManagementPage() {
+    return <ReportCardsByKind sequenceView={<SequenceReportCards />} />;
+}

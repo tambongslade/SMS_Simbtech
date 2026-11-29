@@ -8,6 +8,7 @@ import { useAuth } from '@/components/context/AuthContext';
 import { useLanguage } from '@/components/context/LanguageContext';
 import { sortSubClassesByLevel } from '@/lib/classOrdering';
 import { saveFile } from '@/lib/download';
+import { ReportCardsByKind } from '@/components/reports/ReportCardsByKind';
 
 // --- Types --- (Using refined types)
 
@@ -81,7 +82,8 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://192.168.1.1
 const getAuthToken = () => typeof window !== 'undefined' ? localStorage.getItem('token') : null;
 
 // --- Main Page Component ---
-export default function ReportCardGenerationPage() {
+// Sequence report cards (one evaluation); the page adds the term / annual choice above it.
+function SequenceReportCards() {
   const { selectedAcademicYear } = useAuth();
   const { t } = useLanguage();
 
@@ -664,4 +666,8 @@ export default function ReportCardGenerationPage() {
       </div>
     </div>
   );
-} 
+}
+
+export default function ReportCardGenerationPage() {
+    return <ReportCardsByKind sequenceView={<SequenceReportCards />} />;
+}
