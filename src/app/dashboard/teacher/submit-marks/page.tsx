@@ -47,6 +47,8 @@ interface EntrySheetStudent {
   score: number | null;
   updatedAt: string | null;
   locked: boolean;
+  /** CA1..CAn and EXAM when the class has CAs this sequence (examination structure). */
+  parts?: { component: string; score: number | null; locked: boolean }[];
 }
 
 interface EntrySheet {
@@ -55,11 +57,14 @@ interface EntrySheet {
     sequenceNumber: number;
     termName: string | null;
     status: string;
+    submissionOpensAt?: string | null;
     submissionDeadline: string | null;
     isOpen: boolean;
     closedReason: string | null;
     canEditSubmitted: boolean;
   };
+  /** null = one exam: the mark entered is the sequence mark. */
+  scheme?: { caCount: number; caWeight: number; examWeight: number; components: string[] } | null;
   minScore: number;
   maxScore: number;
   totalStudents: number;
@@ -67,13 +72,38 @@ interface EntrySheet {
   students: EntrySheetStudent[];
 }
 
+/** One box on a row: the sequence mark ('SCORE'), or a CA / the final exam. */
+interface Cell {
+  key: string;
+  saved: number | null; // what the server has
+  input: string; // what is in the box
+  locked: boolean; // already submitted; the teacher can no longer change it
+}
+
 interface Row {
   studentId: number;
   name: string;
   matricule: string | null;
-  savedScore: number | null; // what the server has
-  input: string; // what is in the box
-  locked: boolean; // already submitted; the teacher can no longer change it
+  cells: Cell[];
+  /** The sequence mark the server has (worked out from the parts when there are CAs). */
+  savedScore: number | null;
+  locked: boolean;
+}
+
+type Scheme = NonNullable<EntrySheet['scheme']>;
+
+const partLabel = (key: string) => (key === 'EXAM' ? 'Exam' : key === 'SCORE' ? 'Mark' : key);
+
+/** The sequence mark from the boxes as typed (CAs + exam), or null until all are filled. */
+function previewMark(row: Row, scheme: Scheme | null | undefined): number | null {
+  if (!scheme) return null;
+  const values = row.cells.map(c => (validateInput(c.input) ? null : parseInput(c.input)));
+  if (values.some(v => v === null)) return null;
+  const cas = values.slice(0, scheme.caCount) as number[];
+  const exam = values[scheme.caCount] as number;
+  const caAvg = cas.length ? cas.reduce((a, b) => a + b, 0) / cas.length : 0;
+  const mark = cas.length ? (caAvg * scheme.caWeight + exam * scheme.examWeight) / 100 : exam;
+  return Math.round(mark * 100) / 100;
 }
 
 const MIN_SCORE = 0;
@@ -96,12 +126,16 @@ function parseInput(value: string): number | null {
   return v === '' ? null : Number(v.replace(',', '.'));
 }
 
+const cellChanged = (c: Cell) => parseInput(c.input) !== c.saved;
+
 function rowState(row: Row): RowState {
-  if (row.locked) return 'locked';
-  if (validateInput(row.input)) return 'invalid';
-  if (parseInput(row.input) !== row.savedScore) return 'unsaved';
+  if (row.cells.some(c => !c.locked && validateInput(c.input))) return 'invalid';
+  if (row.cells.some(c => !c.locked && cellChanged(c))) return 'unsaved';
+  if (row.cells.length > 0 && row.cells.every(c => c.locked)) return 'locked';
   return row.savedScore !== null ? 'saved' : 'pending';
 }
+
+const toInput = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
 
 function sheetToRows(sheet: EntrySheet): Row[] {
   return (sheet.students ?? []).map(s => ({
@@ -109,8 +143,10 @@ function sheetToRows(sheet: EntrySheet): Row[] {
     name: s.name,
     matricule: s.matricule,
     savedScore: s.score ?? null,
-    input: s.score === null || s.score === undefined ? '' : String(s.score),
     locked: !!s.locked,
+    cells: sheet.scheme && s.parts?.length
+      ? s.parts.map(p => ({ key: p.component, saved: p.score ?? null, input: toInput(p.score), locked: !!p.locked }))
+      : [{ key: 'SCORE', saved: s.score ?? null, input: toInput(s.score), locked: !!s.locked }],
   }));
 }
 
@@ -243,9 +279,12 @@ export default function SubmitMarks() {
     loadSheet();
   }, [loadSheet]);
 
-  const handleMarkChange = (studentId: number, value: string) => {
-    setRows(prev => prev.map(r => (r.studentId === studentId ? { ...r, input: value } : r)));
+  const handleMarkChange = (studentId: number, key: string, value: string) => {
+    setRows(prev => prev.map(r => (r.studentId === studentId
+      ? { ...r, cells: r.cells.map(c => (c.key === key ? { ...c, input: value } : c)) }
+      : r)));
   };
+  const scheme = sheet?.scheme ?? null;
 
   const handleSave = async () => {
     if (invalidCount > 0) {
@@ -263,7 +302,10 @@ export default function SubmitMarks() {
         examSequenceId: Number(selectedExamSequence),
         subClassId: Number(selectedSubClass),
         subjectId: Number(selectedSubject),
-        marks: changed.map(r => ({ studentId: r.studentId, score: parseInput(r.input) })),
+        // With CAs, only the boxes that changed are sent, each as a part (CA1.., EXAM).
+        marks: changed.map(r => (scheme
+          ? { studentId: r.studentId, parts: r.cells.filter(c => !c.locked && cellChanged(c)).map(c => ({ component: c.key, score: parseInput(c.input) })) }
+          : { studentId: r.studentId, score: parseInput(r.cells[0].input) })),
       }, { silent: true });
       const data: EntrySheet | undefined = res?.data?.sheet;
       if (data) {
@@ -273,8 +315,13 @@ export default function SubmitMarks() {
         setRows(prev => prev.map(r => {
           const fresh = server.get(r.studentId);
           if (!fresh) return r;
-          const wasSent = changed.some(c => c.studentId === r.studentId && c.input === r.input);
-          return wasSent || rowState(r) !== 'unsaved' ? fresh : { ...fresh, input: r.input };
+          const sent = changed.find(c => c.studentId === r.studentId);
+          const typedSince = (key: string) => {
+            const now = r.cells.find(c => c.key === key)?.input;
+            const atSave = sent?.cells.find(c => c.key === key)?.input;
+            return sent ? now !== atSave : now !== undefined && cellChanged(r.cells.find(c => c.key === key)!);
+          };
+          return { ...fresh, cells: fresh.cells.map(c => (typedSince(c.key) ? { ...c, input: r.cells.find(x => x.key === c.key)!.input } : c)) };
         }));
       } else {
         await loadSheet();
@@ -336,30 +383,40 @@ export default function SubmitMarks() {
     }
   };
 
-  const markInput = (row: Row) => {
-    const state = rowState(row);
-    const error = validateInput(row.input);
+  const markInput = (row: Row, cell: Cell, narrow = false) => {
+    const error = cell.locked ? null : validateInput(cell.input);
+    const changed = !cell.locked && cellChanged(cell);
     return (
       <div>
         <input
           type="text"
           inputMode="decimal"
-          value={row.input}
-          onChange={e => handleMarkChange(row.studentId, e.target.value)}
+          value={cell.input}
+          onChange={e => handleMarkChange(row.studentId, cell.key, e.target.value)}
           aria-invalid={!!error}
-          className={`w-24 p-1.5 border rounded text-sm ${state === 'invalid'
+          aria-label={`${row.name} ${t(partLabel(cell.key))}`}
+          className={`${narrow ? 'w-16' : 'w-24'} p-1.5 border rounded text-sm ${error
             ? 'border-red-500 ring-1 ring-red-300 bg-red-50'
-            : state === 'unsaved'
+            : changed
               ? 'border-blue-500 ring-1 ring-blue-300 bg-blue-50'
               : 'border-gray-300'
             } focus:ring-indigo-500 focus:border-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed`}
-          disabled={isSaving || !isOpen || row.locked}
+          disabled={isSaving || !isOpen || cell.locked}
           placeholder={`${MIN_SCORE}-${MAX_SCORE}`}
-          title={row.locked ? t('This mark has already been submitted and can no longer be changed.') : undefined}
+          title={cell.locked ? t('This mark has already been submitted and can no longer be changed.') : undefined}
         />
         {error && <p className="mt-1 text-xs text-red-600">{t(error)}</p>}
       </div>
     );
+  };
+
+  // With CAs: the sequence mark as typed (preview) or as saved.
+  const finalMark = (row: Row) => {
+    const preview = previewMark(row, scheme);
+    const value = preview ?? row.savedScore;
+    return value == null
+      ? <span className="text-gray-300">—</span>
+      : <span className={`font-semibold ${value >= 10 ? 'text-gray-900' : 'text-red-700'}`}>{value}</span>;
   };
 
   return (
@@ -390,12 +447,19 @@ export default function SubmitMarks() {
         </div>
       )}
 
-      {sheet && isOpen && rows.some(r => r.locked) && (
+      {sheet && isOpen && rows.some(r => r.cells.some(c => c.locked)) && (
         <div className="bg-blue-50 border-l-4 border-blue-400 p-4 mb-4 flex">
           <LockClosedIcon className="h-5 w-5 text-blue-500 flex-shrink-0" />
           <p className="ml-3 text-sm text-blue-800">
             {t('A mark is locked once you save it and cannot be changed afterwards. Ask an administrator to correct a submitted mark.')}
           </p>
+        </div>
+      )}
+
+      {sheet && scheme && (
+        <div className="bg-indigo-50 border-l-4 border-indigo-400 p-4 mb-4 text-sm text-indigo-900">
+          {t('This class has')} <strong>{scheme.caCount} {scheme.caCount === 1 ? 'CA' : 'CAs'}</strong> ({scheme.caWeight}%) {t('and a final exam')} ({scheme.examWeight}%) {t('in this sequence.')}{' '}
+          {t('Enter each one out of 20; the sequence mark is worked out when all of them are in.')}
         </div>
       )}
 
@@ -453,7 +517,16 @@ export default function SubmitMarks() {
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('Matricule')}</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('Student Name')}</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('Mark (out of 20)')}</th>
+                    {scheme ? (
+                      <>
+                        {scheme.components.map(k => (
+                          <th key={k} className="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t(partLabel(k))} /20</th>
+                        ))}
+                        <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('Sequence mark')}</th>
+                      </>
+                    ) : (
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('Mark (out of 20)')}</th>
+                    )}
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('Status')}</th>
                   </tr>
                 </thead>
@@ -463,7 +536,16 @@ export default function SubmitMarks() {
                       <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{index + 1}</td>
                       <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{row.matricule || 'N/A'}</td>
                       <td className="px-6 py-3 whitespace-nowrap text-sm font-medium text-gray-900">{row.name}</td>
-                      <td className="px-4 py-3 text-sm text-gray-500">{markInput(row)}</td>
+                      {scheme ? (
+                        <>
+                          {row.cells.map(c => (
+                            <td key={c.key} className="px-2 py-3 text-sm text-gray-500">{markInput(row, c, true)}</td>
+                          ))}
+                          <td className="px-3 py-3 text-sm">{finalMark(row)}</td>
+                        </>
+                      ) : (
+                        <td className="px-4 py-3 text-sm text-gray-500">{markInput(row, row.cells[0])}</td>
+                      )}
                       <td className="px-4 py-3 whitespace-nowrap">{statusBadge(rowState(row))}</td>
                     </tr>
                   ))}
@@ -479,10 +561,27 @@ export default function SubmitMarks() {
                     {statusBadge(rowState(row))}
                   </div>
                   <div className="text-xs text-gray-500">{row.matricule || 'N/A'}</div>
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="text-xs text-gray-500">{t('Mark (out of 20)')}</span>
-                    {markInput(row)}
-                  </div>
+                  {scheme ? (
+                    <>
+                      <div className="grid grid-cols-2 gap-2">
+                        {row.cells.map(c => (
+                          <label key={c.key} className="flex items-center justify-between gap-2">
+                            <span className="text-xs text-gray-500">{t(partLabel(c.key))}</span>
+                            {markInput(row, c, true)}
+                          </label>
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-xs text-gray-500">{t('Sequence mark')}</span>
+                        {finalMark(row)}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-xs text-gray-500">{t('Mark (out of 20)')}</span>
+                      {markInput(row, row.cells[0])}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

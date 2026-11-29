@@ -7,6 +7,7 @@ import { SequenceForm } from './components/SequenceForm';
 import { useAuth } from '@/components/context/AuthContext';
 import { useLanguage } from '@/components/context/LanguageContext';
 import apiService from '../../../../lib/apiService';
+import { SequenceSetupModal, SequenceSetupSummary, useSequenceSetups, type SequenceSetupTarget } from '@/components/exams/SequenceSetupModal';
 
 // --- Types --- 
 type AcademicYear = {
@@ -311,6 +312,10 @@ export default function ExaminationStructurePage() {
 
 
 
+    // Examination structure: each sequence's submission window and CA groups.
+    const { setups, loadSetups } = useSequenceSetups();
+    const [setupFor, setSetupFor] = useState<SequenceSetupTarget | null>(null);
+
     const fetchTermsAndSequences = async (yearId: number) => {
         if (!yearId) {
             setTerms([]);
@@ -352,6 +357,7 @@ export default function ExaminationStructurePage() {
                 sequences: term.id ? sequencesByTermId[term.id] || [] : [],
             }));
             setTerms(combinedTerms);
+            loadSetups(allSequences.map(sq => sq.id));
         } catch (error: any) {
             console.error(`Error fetching terms/sequences for year ${yearId}:`, error);
             setTerms([]);
@@ -363,7 +369,9 @@ export default function ExaminationStructurePage() {
     const handleUpdateSequenceStatus = async (sequenceId: number, status: SequenceStatusUpdate['status']) => {
         setIsUpdatingStatus(true);
         try {
-            await apiService.patch(`${EXAMS_ENDPOINT}/${sequenceId}/status`, { status });
+            const statusRes: any = await apiService.patch(`${EXAMS_ENDPOINT}/${sequenceId}/status`, { status });
+            // Only one sequence can be open at a time: the server closed the others.
+            if (statusRes?.closedSequences?.length) toast(statusRes.message, { duration: 7000, icon: 'ℹ️' });
             toast.success(t('Sequence status updated successfully!'));
 
             // Refresh the data to show updated status
@@ -561,6 +569,10 @@ export default function ExaminationStructurePage() {
                                                                 </span>
                                                                 <StatusBadge status={seq.status} />
                                                             </div>
+                                                            <SequenceSetupSummary
+                                                                setup={setups[seq.id]}
+                                                                onSetUp={() => setSetupFor({ id: seq.id, sequenceNumber: seq.sequence_number, termName: term.name })}
+                                                            />
                                                             {(seq.start_date || seq.end_date) && (
                                                                 <div className="text-sm text-gray-500">
                                                                     {seq.start_date && `${t('Start')}: ${new Date(seq.start_date).toLocaleDateString(appDateLocale())}`}
@@ -653,6 +665,13 @@ export default function ExaminationStructurePage() {
                 onClose={() => setIsAddTermModalOpen(false)}
                 onSave={handleAddTerm}
                 isLoading={isAddingTerm}
+            />
+
+            {/* Sequence setup: submission window + CA groups */}
+            <SequenceSetupModal
+                sequence={setupFor}
+                onClose={() => setSetupFor(null)}
+                onSaved={() => { const ids = terms.flatMap(tm => (tm.sequences || []).map(sq => sq.id)); loadSetups(ids); }}
             />
 
             {/* Delete Confirmation */}
