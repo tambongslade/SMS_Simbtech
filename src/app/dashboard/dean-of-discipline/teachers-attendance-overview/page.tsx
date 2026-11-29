@@ -30,6 +30,7 @@ import {
 import DeanAssignmentsModal from './DeanAssignmentsModal';
 import EditAttendanceModal, { type EditTarget } from './EditAttendanceModal';
 import PeriodStatsPanel from './PeriodStatsPanel';
+import MyClassesPanel from './MyClassesPanel';
 
 // The tables refresh themselves so a period the discipline masters just saved
 // shows up without anyone reloading the page.
@@ -112,14 +113,15 @@ export default function TeachersAttendanceOverviewPage() {
   const [onlyIssues, setOnlyIssues] = useState(false);
   const [mode, setMode] = useState<ViewMode | null>(null); // null until the role is known
   // Page tab: the attendance timetable or the teacher hours (kept in the address as #hours).
-  const [section, setSection] = useState<'timetable' | 'hours'>('timetable');
+  const [section, setSection] = useState<'timetable' | 'mine' | 'hours'>('timetable');
   useEffect(() => {
     if (window.location.hash === '#hours') setSection('hours');
+    if (window.location.hash === '#my-classes') setSection('mine');
   }, []);
-  const chooseSection = (s: 'timetable' | 'hours') => {
+  const chooseSection = (s: 'timetable' | 'mine' | 'hours') => {
     setSection(s);
     try {
-      window.history.replaceState(null, '', s === 'hours' ? '#hours' : window.location.pathname);
+      window.history.replaceState(null, '', s === 'hours' ? '#hours' : s === 'mine' ? '#my-classes' : window.location.pathname);
     } catch {
       /* not important */
     }
@@ -657,8 +659,10 @@ export default function TeachersAttendanceOverviewPage() {
       <div className="inline-flex rounded-md border border-gray-300 overflow-hidden text-sm" role="tablist">
         {([
           { key: 'timetable', label: t('Timetable') },
+          // Only for someone with classes assigned (a dean): mark their classes period by period.
+          ...((data?.mySubClassIds.length ?? 0) > 0 ? [{ key: 'mine', label: t('My classes') }] : []),
           { key: 'hours', label: t('Teacher hours') },
-        ] as { key: 'timetable' | 'hours'; label: string }[]).map(s => (
+        ] as { key: 'timetable' | 'mine' | 'hours'; label: string }[]).map(s => (
           <button
             key={s.key}
             role="tab"
@@ -671,7 +675,14 @@ export default function TeachersAttendanceOverviewPage() {
         ))}
       </div>
 
-      {section === 'hours' ? (
+      {section === 'mine' && data && (data.mySubClassIds.length ?? 0) > 0 ? (
+        <MyClassesPanel
+          data={data}
+          readOnlyReason={isDean && data.deanEditOpen === false ? t("Today's teacher attendance is closed (7 PM). It is counted as recorded.") : null}
+          onSaved={() => load(true)}
+          onGoToday={() => setAnchor(toWeekday(toIso(new Date())))}
+        />
+      ) : section === 'hours' ? (
         emptyMine ? (
           <div className="p-6 text-center text-gray-500 bg-white rounded-lg shadow text-sm">
             {t('No classes have been assigned to you yet. A Manager or Super Manager can assign them.')}
