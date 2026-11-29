@@ -380,10 +380,15 @@ export default function TeacherAttendancePage() {
             })}
           </div>
 
+          {day.editLock && (
+            <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              {day.editLock}
+            </div>
+          )}
           <div className="flex justify-end sticky bottom-3">
             <button
               onClick={handleSave}
-              disabled={isSaving}
+              disabled={isSaving || !!day.editLock}
               className="px-6 py-2.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 text-sm font-medium shadow-lg"
             >
               {isSaving ? t('Saving…') : `${t('Save Day')} (${day.periods.length} ${t('periods')})`}

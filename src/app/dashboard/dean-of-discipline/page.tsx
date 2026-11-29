@@ -4,18 +4,13 @@ import { useMemo } from 'react';
 import { useAuth } from '@/components/context/AuthContext';
 import { useLanguage } from '@/components/context/LanguageContext';
 import { QuickActionGrid } from '@/components/dashboard/QuickActionGrid';
-import { canSeeTeacherOverview, getQuickActionsForRole, isTeacherOverviewHref } from '@/lib/roleMenus';
+import { getQuickActionsForRole } from '@/lib/roleMenus';
 
 export default function DeanOfDisciplineMenu() {
   const { selectedAcademicYear, user } = useAuth();
   const { t } = useLanguage();
-  const quickActions = useMemo(
-    () =>
-      getQuickActionsForRole('dean-of-discipline', t).filter(
-        a => canSeeTeacherOverview(user?.email) || !isTeacherOverviewHref(a.href)
-      ),
-    [t, user?.email]
-  );
+  // Every dean has the Teachers Attendance Overview (for their own sector).
+  const quickActions = useMemo(() => getQuickActionsForRole('dean-of-discipline', t), [t]);
 
   return (
     <div className="max-w-7xl mx-auto space-y-5">

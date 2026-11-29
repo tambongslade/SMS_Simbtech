@@ -34,6 +34,8 @@ export interface TeacherAttendanceDay {
   dayOfWeek?: string;
   academicYearId?: number;
   periods: TeacherAttendancePeriodRow[];
+  /** Why the viewer cannot save this day (a dean: another day, or after 7 PM); null when they can. */
+  editLock?: string | null;
 }
 
 export interface TeacherAttendanceEntry {
@@ -136,11 +138,17 @@ export interface TeacherWeekOverview {
   weekStart: string;
   weekEnd: string;
   today: string;
+  /** Deans may fill / change today's attendance until this time ("19:00", school time). */
+  deanEditCloseTime?: string;
+  /** False once today's closing time has passed. */
+  deanEditOpen?: boolean;
   days: { date: string; dayOfWeek: string }[];
   subclasses: OverviewSubclassBlock[];
   attendance: OverviewAttendance[];
   /** Sub-classes assigned to the viewer as Dean of Discipline (empty for everyone else). */
   mySubClassIds: number[];
+  /** 'sector': the server only sent the viewer's own sector (a Dean of Discipline). */
+  scope?: 'all' | 'sector';
 }
 
 export const getTeacherAttendanceWeekOverview = async (
@@ -228,7 +236,10 @@ export interface PeriodCounts {
 export interface PeriodStatsRange {
   from: string;
   to: string;
+  /** Teacher hours: a teacher taking several classes at once counts one hour. */
   totals: PeriodCounts;
+  /** Class periods folded into another class's hour (combined classes such as Sports). */
+  combinedPeriods?: number;
   bySubClass: (PeriodCounts & { id: number; name: string; className: string })[];
   byTeacher: (PeriodCounts & { id: number; name: string })[];
 }
@@ -240,11 +251,21 @@ export interface PeriodStats {
   day: PeriodStatsRange;
   week: PeriodStatsRange;
   month: PeriodStatsRange;
+  /** Only when a custom range was asked for. */
+  custom: PeriodStatsRange | null;
 }
 
-export const getTeacherAttendanceStats = async (date: string, academicYearId?: number): Promise<PeriodStats> => {
+export const getTeacherAttendanceStats = async (
+  date: string,
+  academicYearId?: number,
+  custom?: { from: string; to: string } | null
+): Promise<PeriodStats> => {
   const qs = new URLSearchParams({ date });
   if (academicYearId) qs.append('academicYearId', String(academicYearId));
+  if (custom?.from && custom?.to) {
+    qs.append('from', custom.from);
+    qs.append('to', custom.to);
+  }
   const res = await apiService.get<{ data: PeriodStats }>(`/discipline-master/teacher-attendance/stats?${qs.toString()}`);
   return res.data;
 };

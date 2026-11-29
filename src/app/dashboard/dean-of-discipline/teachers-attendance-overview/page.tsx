@@ -301,16 +301,23 @@ export default function TeachersAttendanceOverviewPage() {
     [data, dateByDay]
   );
 
-  // Which days can be edited: never a future day; and a Dean of Discipline only today
-  // (Manager / Super Manager can also correct past days). The server enforces the same rule.
+  // Which days can be edited: never a future day; and a Dean of Discipline only today, until
+  // 7 PM (Manager / Super Manager can also correct past days). The server enforces the same rule
+  // and says whether today is still open (deanEditOpen, refreshed with the tables).
   const canEditDay = useCallback(
     (day: string) => {
       const date = dateByDay[day];
       if (!data || !date || isFutureDay(day)) return false;
-      return isDean ? date === data.today : true;
+      return isDean ? date === data.today && data.deanEditOpen !== false : true;
     },
     [data, dateByDay, isFutureDay, isDean]
   );
+
+  // A Dean of Discipline fills their own sector only (an all-sector dean can look at every
+  // sector but still fills only theirs). The server enforces the same rule.
+  const mySet = useMemo(() => new Set(data?.mySubClassIds ?? []), [data]);
+  const canEditClass = useCallback((subClassId: number) => !isDean || mySet.has(subClassId), [isDean, mySet]);
+  const sectorOnly = data?.scope === 'sector';
 
   // "Mark all present" always acts on today (one day only). Empty when today is not a
   // school day inside the week being shown.
@@ -340,7 +347,10 @@ export default function TeachersAttendanceOverviewPage() {
       ? allSubClasses.find(sc => sc.id === classId)?.name ?? ''
       : t('the whole school');
 
-  const canMarkAll = !!markDay && !(markScopeSubClassIds && markScopeSubClassIds.length === 0);
+  const canMarkAll =
+    !!markDay &&
+    !(markScopeSubClassIds && markScopeSubClassIds.length === 0) &&
+    !(isDean && activeMode === 'class' && classId != null && !mySet.has(classId));
 
   const confirmMarkAll = async () => {
     const date = dateByDay[markDay];
@@ -363,7 +373,7 @@ export default function TeachersAttendanceOverviewPage() {
   // Open the edit dialog for one slot on one day. Upcoming days can't be edited yet.
   const openEdit = (slot: OverviewSlot, day: string, period: PeriodDefinition) => {
     const date = dateByDay[day];
-    if (!date || !canEditDay(day)) return;
+    if (!date || !canEditDay(day) || !canEditClass(slot.subClassId)) return;
     setEditTarget({
       slot,
       date,
@@ -417,7 +427,7 @@ export default function TeachersAttendanceOverviewPage() {
       .join('\n');
 
     const single = items.length === 1;
-    const clickable = !!date && canEditDay(day);
+    const clickable = !!date && canEditDay(day) && canEditClass(subClassId);
     const click = clickable ? 'cursor-pointer hover:brightness-95' : '';
     return (
       <td
@@ -580,12 +590,17 @@ export default function TeachersAttendanceOverviewPage() {
 
   const thisWeek = mondayOf(toIso(new Date()));
   const rangeLabel = data ? `${data.weekStart} → ${data.weekEnd}` : weekStart;
+  // A dean limited to their sector gets only that sector from the server, so "School view"
+  // is their sector. A dean who sees every sector also gets a "My sector" tab.
   const tabs: { key: ViewMode; label: string }[] = [
-    { key: 'school', label: t('School view') },
+    { key: 'school', label: sectorOnly ? t('My sector') : t('School view') },
+    ...(isDean && !sectorOnly && (data?.mySubClassIds.length ?? 0) > 0 ? [{ key: 'mine' as ViewMode, label: t('My sector') }] : []),
     { key: 'class', label: t('Class view') },
   ];
 
-  const emptyMine = activeMode === 'mine' && (data?.mySubClassIds.length ?? 0) === 0;
+  const emptyMine =
+    (activeMode === 'mine' && (data?.mySubClassIds.length ?? 0) === 0) ||
+    (sectorOnly && (data?.subclasses.length ?? 0) === 0);
 
   return (
     <div className="p-3 md:p-4 space-y-2 w-full">
@@ -781,7 +796,9 @@ export default function TeachersAttendanceOverviewPage() {
         })}
         <span className="text-gray-400 ml-auto">
           {isDean
-            ? t("Click a cell of today's column to change present / late / absent.")
+            ? data?.deanEditOpen === false
+              ? t("Today's teacher attendance is closed (7 PM). It is counted as recorded.")
+              : t("Fill your sector's classes for today. You can fill and change today's attendance until 7 PM.")
             : t('Click any cell to change present / late / absent.')}
           {lastUpdated && ` · ${t('Updated')} ${lastUpdated.toLocaleTimeString()}`}
         </span>

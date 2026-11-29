@@ -44,17 +44,18 @@ export interface MenuItem {
   navigates?: boolean;
 }
 
-// Teachers Attendance Overview is only for the Super Manager and these named
-// accounts (matched by email, which is the same on the school and online servers).
-// The backend enforces the same list.
+// Teachers Attendance Overview: the Super Manager, every Dean of Discipline (the server
+// only gives a dean their own sector) and these named accounts, who see every sector
+// (matched by email, which is the same on the school and online servers).
+// The backend enforces the same rule.
 export const TEACHER_OVERVIEW_EMAILS = ['pewingh@gmail.com'];
 export const isTeacherOverviewHref = (href: string) => /\/teachers-attendance-overview\/?$/.test(href);
 export const canSeeTeacherOverview = (email?: string | null) =>
   !!email && TEACHER_OVERVIEW_EMAILS.includes(email.trim().toLowerCase());
 
-/** Drops the Teachers Attendance Overview entry for everyone but the Super Manager menu and the named accounts. */
+/** Drops the Teachers Attendance Overview entry for everyone but the Super Manager, the deans and the named accounts. */
 export function hideRestrictedMenuItems(items: MenuItem[], roleKey: string | null | undefined, email?: string | null): MenuItem[] {
-  if (roleKey === 'super-manager' || canSeeTeacherOverview(email)) return items;
+  if (roleKey === 'super-manager' || roleKey === 'dean-of-discipline' || canSeeTeacherOverview(email)) return items;
   return items
     .filter(item => !isTeacherOverviewHref(item.href))
     .map(item => (item.subItems ? { ...item, subItems: item.subItems.filter(sub => !isTeacherOverviewHref(sub.href)) } : item));
@@ -337,7 +338,8 @@ export const menuItems: MenuItemsStructure = {
   // /users/* endpoints keeps the actor from touching anyone outside the DM/SDM/DoD chain.
   // Every Dean of Discipline item (same order), plus the coordinator's own:
   // Personnel Management, Administrators Attendance and Duty Roster.
-  // (Teachers Attendance Overview is still hidden for anyone not on TEACHER_OVERVIEW_EMAILS.)
+  // (Teachers Attendance Overview is hidden here for anyone not on TEACHER_OVERVIEW_EMAILS;
+  // a coordinator who is also a dean opens it from their Dean of Discipline menu.)
   'discipline-coordinator': [
     { icon: HomeIcon, label: 'Menu', href: '/dashboard/discipline-coordinator' },
     { icon: VideoCameraIcon, label: 'Cameras', href: '/dashboard/cameras' },
