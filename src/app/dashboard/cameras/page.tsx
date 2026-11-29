@@ -202,11 +202,6 @@ export default function CamerasPage() {
                     {current.map((channel, slot) => (
                         <div key={`${slot}-${channel}`} className="relative rounded overflow-hidden">
                             <CameraPlayer stream={`cam${channel}`} className="aspect-video" />
-                            <button
-                                onClick={() => setFocused(channel)}
-                                className="absolute inset-0 top-9 cursor-zoom-in"
-                                aria-label={`Watch ${nameOf(channel)}`}
-                            />
                             <div className="absolute top-0 inset-x-0 flex items-center justify-between gap-2 px-2 py-1 bg-gradient-to-b from-black/70 to-transparent">
                                 <select
                                     value={channel}
