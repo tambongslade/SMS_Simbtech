@@ -472,68 +472,103 @@ export default function TeachersAttendanceOverviewPage() {
     </>
   );
 
-  // Same table as the school-wide timetable view: one per bell schedule.
-  const renderSchoolTables = () =>
-    groups.map(group => (
-      <div key={group.key} className="space-y-2">
-        <div className="flex items-baseline gap-2">
-          <h3 className="text-sm font-semibold text-gray-900">{group.name}</h3>
-          <span className="text-xs text-gray-500">
-            {group.columns.length} {group.columns.length === 1 ? t('class') : t('classes')}
-          </span>
+  // The whole school in ONE table: each bell schedule (cycle) is a block of columns -- its own
+  // Period and Time columns, then its classes -- and the next cycle continues to the right in
+  // the same scroll area. Rows are lined up by position (1st period, 2nd period...), so the
+  // times of two cycles on the same row may differ; each block shows its own times.
+  const renderSchoolTables = () => {
+    if (groups.length === 0) return null;
+    const days = span === 'day' ? DAYS_ORDER.filter(d => d === dayName) : DAYS_ORDER;
+    const rowCount = Math.max(...groups.map(g => g.rows.length));
+    const totalCols = groups.reduce((n, g) => n + 2 + g.columns.length, 0);
+    const blockEdge = (gi: number) => (gi > 0 ? 'border-l-4 border-l-gray-300' : '');
+    return (
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          {groups.map(g => (
+            <span key={g.key} className="text-xs text-gray-600">
+              <span className="font-semibold text-gray-900">{g.name}</span> · {g.columns.length} {g.columns.length === 1 ? t('class') : t('classes')}
+            </span>
+          ))}
+          {groups.length > 1 && <span className="text-xs text-gray-400">{t('Scroll right for the next cycle.')}</span>}
         </div>
 
         <div className="w-full border rounded-lg">
-          {/* Scrolls in both directions inside a fixed height so the class header row and
+          {/* Scrolls in both directions inside a fixed height so the class header rows and
               the current day's row can stay pinned to the top while you scroll. */}
           <div className="overflow-auto max-h-[80vh]">
             <div className="inline-block min-w-full">
               <table className="min-w-full text-xs border-separate border-spacing-0">
                 <thead>
+                  {groups.length > 1 && (
+                    <tr className="h-6">
+                      {groups.map((g, gi) => (
+                        <th key={g.key} colSpan={2 + g.columns.length}
+                          className={`sticky top-0 z-20 bg-gray-100 px-2 py-0.5 text-left text-[11px] font-semibold text-gray-800 border-b ${blockEdge(gi)}`}>
+                          <div className="sticky left-0 inline-block">{g.name}</div>
+                        </th>
+                      ))}
+                    </tr>
+                  )}
                   <tr className="h-7">
-                    <th className="sticky top-0 z-20 bg-gray-50 px-1 py-1 text-left text-[10px] font-medium text-gray-500 uppercase tracking-wider border-r border-b w-14">
-                      {t('Period')}
-                    </th>
-                    <th className="sticky top-0 z-20 bg-gray-50 px-1 py-1 text-left text-[10px] font-medium text-gray-500 uppercase tracking-wider border-r border-b w-[78px]">
-                      {t('Time')}
-                    </th>
-                    {group.columns.map(col => (
-                      <th
-                        key={col.id}
-                        className="sticky top-0 z-20 bg-gray-50 px-1 py-1 text-left text-[10px] font-medium uppercase tracking-wider border-r border-b text-gray-500"
-                        title={col.name}
-                        style={{ minWidth: '96px', width: '118px', maxWidth: '118px' }}
-                      >
-                        <div className="truncate">{col.name}</div>
-                      </th>
+                    {groups.map((g, gi) => (
+                      <React.Fragment key={g.key}>
+                        <th className={`sticky ${groups.length > 1 ? 'top-6' : 'top-0'} z-20 bg-gray-50 px-1 py-1 text-left text-[10px] font-medium text-gray-500 uppercase tracking-wider border-r border-b w-14 ${blockEdge(gi)}`}>
+                          {t('Period')}
+                        </th>
+                        <th className={`sticky ${groups.length > 1 ? 'top-6' : 'top-0'} z-20 bg-gray-50 px-1 py-1 text-left text-[10px] font-medium text-gray-500 uppercase tracking-wider border-r border-b w-[78px]`}>
+                          {t('Time')}
+                        </th>
+                        {g.columns.map(col => (
+                          <th
+                            key={col.id}
+                            className={`sticky ${groups.length > 1 ? 'top-6' : 'top-0'} z-20 bg-gray-50 px-1 py-1 text-left text-[10px] font-medium uppercase tracking-wider border-r border-b text-gray-500`}
+                            title={col.name}
+                            style={{ minWidth: '96px', width: '118px', maxWidth: '118px' }}
+                          >
+                            <div className="truncate">{col.name}</div>
+                          </th>
+                        ))}
+                      </React.Fragment>
                     ))}
                   </tr>
                 </thead>
-                {/* One tbody per day: the day row is pinned under the class header and is
+                {/* One tbody per day: the day row is pinned under the class headers and is
                     replaced by the next day's row as you scroll into it. */}
-                {(span === 'day' ? DAYS_ORDER.filter(d => d === dayName) : DAYS_ORDER).map(day => (
+                {days.map(day => (
                   <tbody key={day} className="bg-white">
                     <tr>
                       <td
-                        colSpan={2 + group.columns.length}
-                        className="sticky top-7 z-10 bg-blue-50 py-1 border-b text-xs font-bold text-blue-900"
+                        colSpan={totalCols}
+                        className={`sticky ${groups.length > 1 ? 'top-[52px]' : 'top-7'} z-10 bg-blue-50 py-1 border-b text-xs font-bold text-blue-900`}
                       >
                         {/* pinned to the left edge too, so the day name stays visible however far you scroll sideways */}
                         <div className="sticky left-0 inline-block px-3">{dayHeader(day)}</div>
                       </td>
                     </tr>
-                    {group.rows.map(row => {
-                        const period = row.byDay[day];
-                        return (
-                          <tr key={`${day}-${row.sequence}`} className="hover:bg-gray-50">
-                            <td className="px-1 py-1 text-center text-[11px] font-medium border-r border-b w-14">{(period ?? row.label).name}</td>
-                            <td className="px-1 py-1 text-center text-[10px] text-gray-600 border-r border-b w-[78px]">
-                              <div className="whitespace-nowrap">{formatTimeRange((period ?? row.label).startTime, (period ?? row.label).endTime)}</div>
-                            </td>
-                            {group.columns.map(col => renderCell(col.id, period, day))}
-                          </tr>
-                        );
-                      })}
+                    {Array.from({ length: rowCount }, (_, i) => (
+                      <tr key={`${day}-${i}`} className="hover:bg-gray-50">
+                        {groups.map((g, gi) => {
+                          const row = g.rows[i];
+                          if (!row) {
+                            // This cycle has fewer periods: leave its block empty on this row.
+                            return (
+                              <td key={g.key} colSpan={2 + g.columns.length} className={`border-b bg-gray-50 ${blockEdge(gi)}`} />
+                            );
+                          }
+                          const period = row.byDay[day];
+                          return (
+                            <React.Fragment key={g.key}>
+                              <td className={`px-1 py-1 text-center text-[11px] font-medium border-r border-b w-14 ${blockEdge(gi)}`}>{(period ?? row.label).name}</td>
+                              <td className="px-1 py-1 text-center text-[10px] text-gray-600 border-r border-b w-[78px]">
+                                <div className="whitespace-nowrap">{formatTimeRange((period ?? row.label).startTime, (period ?? row.label).endTime)}</div>
+                              </td>
+                              {g.columns.map(col => renderCell(col.id, period, day))}
+                            </React.Fragment>
+                          );
+                        })}
+                      </tr>
+                    ))}
                   </tbody>
                 ))}
               </table>
@@ -541,7 +576,8 @@ export default function TeachersAttendanceOverviewPage() {
           </div>
         </div>
       </div>
-    ));
+    );
+  };
 
   // One class, laid out like the school timetable's class view: periods down, days across.
   const renderClassTable = () => {
