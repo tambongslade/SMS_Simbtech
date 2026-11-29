@@ -8,7 +8,7 @@
 // group from the "Show" menu, or choose any camera for any slot from the menu on its
 // name. Each layout remembers its own slots in this browser.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ArrowsPointingInIcon,
     ArrowsPointingOutIcon,
@@ -55,31 +55,87 @@ function save(key: string, value: unknown) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
 }
 
+const isPhone = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
+type OrientationLock = ScreenOrientation & { lock?: (o: string) => Promise<void>; unlock?: () => void };
+
 /**
- * Real (browser) full screen for one element: hides the sidebar, header and browser bars.
- * Esc or the same button leaves it. iPhones can only put a <video> full screen, so they
- * fall back to that.
+ * Full screen for one element: hides the sidebar, header and browser bars. Esc, the same
+ * button or a double-click leaves it.
+ * - Browsers with the Fullscreen API use it; on phones the screen is then locked to landscape.
+ * - iPhones have no element full screen, so the element covers the page instead (above
+ *   the sidebar) and, as the screen can't be locked either, the picture is turned sideways
+ *   while the phone is held upright. Same when a phone refuses the landscape lock.
+ * Put `ref` on the outer element and `stageStyle` on a single inner wrapper.
  */
 function useFullscreen<T extends HTMLElement>() {
     const ref = useRef<T>(null);
-    const [active, setActive] = useState(false);
+    const [real, setReal] = useState(false);
+    const [covering, setCovering] = useState(false); // the fallback without the Fullscreen API
+    const [locked, setLocked] = useState(false);     // landscape lock accepted
+    const [size, setSize] = useState({ w: 0, h: 0 });
+    const active = real || covering;
 
     useEffect(() => {
-        const onChange = () => setActive(!!ref.current && document.fullscreenElement === ref.current);
+        const onChange = () => {
+            const on = !!ref.current && document.fullscreenElement === ref.current;
+            setReal(on);
+            if (!on) setLocked(false);
+        };
         document.addEventListener('fullscreenchange', onChange);
         return () => document.removeEventListener('fullscreenchange', onChange);
     }, []);
 
+    // Track the screen size while full screen, to know whether to turn the picture.
+    useEffect(() => {
+        if (!active) return;
+        const measure = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+        measure();
+        window.addEventListener('resize', measure);
+        window.addEventListener('orientationchange', measure);
+        return () => {
+            window.removeEventListener('resize', measure);
+            window.removeEventListener('orientationchange', measure);
+        };
+    }, [active]);
+
+    // Covering mode: no page scrolling behind it, and Esc leaves.
+    useEffect(() => {
+        if (!covering) return;
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setCovering(false); };
+        window.addEventListener('keydown', onKey);
+        return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+    }, [covering]);
+
     const toggle = useCallback(() => {
         const el = ref.current;
         if (!el) return;
-        if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
-        if (el.requestFullscreen) { el.requestFullscreen().catch(() => {}); return; }
-        const video = el.querySelector('video') as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
-        video?.webkitEnterFullscreen?.();
-    }, []);
+        const orientation = (typeof screen !== 'undefined' ? screen.orientation : undefined) as OrientationLock | undefined;
+        if (covering) { setCovering(false); return; }
+        if (document.fullscreenElement) {
+            try { orientation?.unlock?.(); } catch { /* not supported */ }
+            document.exitFullscreen().catch(() => {});
+            return;
+        }
+        if (!el.requestFullscreen) { setCovering(true); return; }
+        el.requestFullscreen({ navigationUI: 'hide' })
+            .then(() => {
+                if (!isPhone() || !orientation?.lock) return;
+                orientation.lock('landscape').then(() => setLocked(true)).catch(() => setLocked(false));
+            })
+            .catch(() => setCovering(true));
+    }, [covering]);
 
-    return { ref, active, toggle };
+    // Turn the picture sideways on an upright phone when the screen isn't locked to landscape.
+    const turn = active && !locked && isPhone() && size.h > size.w;
+    const stageStyle: CSSProperties | undefined = turn
+        ? { position: 'absolute', top: 0, left: size.w, width: size.h, height: size.w, transform: 'rotate(90deg)', transformOrigin: 'top left' }
+        : active ? { position: 'absolute', inset: 0 } : undefined;
+    const outerClass = covering ? 'fixed inset-0 z-[9999] bg-black' : '';
+
+    return { ref, active, toggle, stageStyle, outerClass };
 }
 
 /** Slots for a layout, filled in from `start` and wrapped round the camera list. */
@@ -275,7 +331,8 @@ function GridTile({ channel, cameras, name, single, onPick, onOpen }: {
     const ExpandIcon = fs.active ? ArrowsPointingInIcon : ArrowsPointingOutIcon;
 
     return (
-        <div ref={fs.ref} className="relative rounded overflow-hidden bg-black" onDoubleClick={single ? fs.toggle : undefined}>
+        <div ref={fs.ref} className={`${fs.outerClass || 'relative'} rounded overflow-hidden bg-black`} onDoubleClick={single ? fs.toggle : undefined}>
+          <div className="relative h-full w-full" style={fs.stageStyle}>
             <CameraPlayer stream={`cam${channel}`} className={fs.active ? 'w-full h-full' : 'aspect-video'} />
             <div className="absolute top-0 inset-x-0 flex items-center justify-between gap-2 px-2 py-1 bg-gradient-to-b from-black/70 to-transparent">
                 <select
@@ -299,6 +356,7 @@ function GridTile({ channel, cameras, name, single, onPick, onOpen }: {
                     <ExpandIcon className="h-4 w-4" />
                 </button>
             </div>
+          </div>
         </div>
     );
 }
@@ -419,7 +477,8 @@ function FocusedCamera({ channel, cameras, canRename, canMove, onSwitch, onRenam
                     </button>
                 </div>
             </div>
-            <div ref={fs.ref} onDoubleClick={fs.toggle} className={`relative flex-1 min-h-0 bg-black ${fs.active ? '' : 'px-2 pb-2'}`}>
+            <div ref={fs.ref} onDoubleClick={fs.toggle} className={`${fs.outerClass || 'relative'} flex-1 min-h-0 bg-black ${fs.active ? '' : 'px-2 pb-2'}`}>
+              <div className="relative h-full w-full" style={fs.stageStyle}>
                 <CameraPlayer key={`${channel}-${hd}`} stream={`cam${channel}${hd ? '_hd' : ''}`} muted={!sound} className="w-full h-full" />
                 <button
                     onClick={fs.toggle}
@@ -431,6 +490,7 @@ function FocusedCamera({ channel, cameras, canRename, canMove, onSwitch, onRenam
                     {fs.active ? <ArrowsPointingInIcon className="h-5 w-5" /> : <ArrowsPointingOutIcon className="h-5 w-5" />}
                 </button>
                 {canMove && <PtzPad channel={channel} />}
+              </div>
             </div>
         </div>
     );
