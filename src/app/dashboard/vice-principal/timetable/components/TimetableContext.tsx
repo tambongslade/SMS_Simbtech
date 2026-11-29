@@ -187,7 +187,26 @@ interface TimetableContextType {
   academicYears: AcademicYear[];
   selectedAcademicYearId: string | null;
   setSelectedAcademicYearId: (id: string | null) => void;
+  /// Timetable history: the day being looked at (YYYY-MM-DD), or null for today.
+  /// A past day is read-only; changes always apply from today.
+  viewDate: string | null;
+  setViewDate: (date: string | null) => void;
+  isViewingPast: boolean;
+  /// The days the timetable changed (its "save points"), newest first.
+  timetableChanges: TimetableChangeDay[];
+  refreshTimetableChanges: () => Promise<void>;
 }
+
+export interface TimetableChangeDay {
+  date: string;
+  added: number;
+  removed: number;
+  subClasses: string[];
+  changedBy: string[];
+}
+
+/** The school day today (Cameroon, UTC+1), YYYY-MM-DD. */
+export const schoolTodayIso = () => new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 10);
 
 export const DAYS_ORDER = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
 
@@ -334,6 +353,35 @@ export const TimetableProvider: React.FC<{ children: ReactNode }> = ({ children 
   const [error, setError] = useState<string | null>(null);
   const [academicYears, setAcademicYears] = useState<AcademicYear[]>([]);
   const [selectedAcademicYearId, setSelectedAcademicYearId] = useState<string | null>(null);
+
+  // Timetable history: which day is on screen (null = today, editable).
+  const [viewDate, setViewDateState] = useState<string | null>(null);
+  const isViewingPast = !!viewDate && viewDate < schoolTodayIso();
+  const isViewingPastRef = useRef(false);
+  isViewingPastRef.current = isViewingPast;
+  const setViewDate = useCallback((date: string | null) => {
+    setViewDateState(date && date < schoolTodayIso() ? date : null);
+  }, []);
+  // "&date=..." for the read requests when looking at a past day.
+  const dateParam = isViewingPast ? `&date=${viewDate}` : '';
+  const [timetableChanges, setTimetableChanges] = useState<TimetableChangeDay[]>([]);
+  const refreshTimetableChanges = useCallback(async () => {
+    if (!selectedAcademicYearId) return;
+    const token = getAuthToken();
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/timetables/changes?academicYearId=${selectedAcademicYearId}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      });
+      const body = await res.json().catch(() => null);
+      if (res.ok && body?.data?.changes) setTimetableChanges(body.data.changes);
+    } catch {
+      // The list of change days is a convenience; the timetable still works without it.
+    }
+  }, [selectedAcademicYearId]);
+  useEffect(() => {
+    refreshTimetableChanges();
+  }, [refreshTimetableChanges]);
 
   // Set initial selectedAcademicYearId from AuthContext once available
   useEffect(() => {
@@ -543,7 +591,7 @@ export const TimetableProvider: React.FC<{ children: ReactNode }> = ({ children 
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/timetables/subclass/${subClassId}?academicYearId=${selectedAcademicYearId}`, {
+      const response = await fetch(`${API_BASE_URL}/timetables/subclass/${subClassId}?academicYearId=${selectedAcademicYearId}${dateParam}`, {
         method: 'GET',
         headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
       });
@@ -575,7 +623,7 @@ export const TimetableProvider: React.FC<{ children: ReactNode }> = ({ children 
     } finally {
       setIsLoadingTimetable(false);
     }
-  }, [selectedAcademicYearId, buildTimetableFromApi]);
+  }, [selectedAcademicYearId, buildTimetableFromApi, dateParam]);
 
   // The whole school. Each subclass block carries its own periods, because the
   // two cycles don't share a column set.
@@ -591,7 +639,7 @@ export const TimetableProvider: React.FC<{ children: ReactNode }> = ({ children 
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/timetables/full-school?academicYearId=${selectedAcademicYearId}`, {
+      const response = await fetch(`${API_BASE_URL}/timetables/full-school?academicYearId=${selectedAcademicYearId}${dateParam}`, {
         method: 'GET',
         headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
       });
@@ -645,7 +693,7 @@ export const TimetableProvider: React.FC<{ children: ReactNode }> = ({ children 
     } finally {
       setIsLoadingTimetable(false);
     }
-  }, [selectedAcademicYearId, buildTimetableFromApi]);
+  }, [selectedAcademicYearId, buildTimetableFromApi, dateParam]);
 
   // Attaches a bell schedule to a class. Every subclass under it gains a grid,
   // so the affected timetables are refetched.
@@ -706,6 +754,11 @@ export const TimetableProvider: React.FC<{ children: ReactNode }> = ({ children 
     periodId: string,
     mutate: (assignments: SlotAssignment[]) => SlotAssignment[],
   ) => {
+    // A past day is read-only: the timetable can only change from today on.
+    if (isViewingPastRef.current) {
+      toast.error('You are looking at a past day. Go back to today to change the timetable.', { id: 'timetable-past' });
+      return;
+    }
     setTimetables(prev => {
       const classTimetable = prev[subClassId];
       if (!classTimetable) return prev;
@@ -890,6 +943,9 @@ export const TimetableProvider: React.FC<{ children: ReactNode }> = ({ children 
         }
       }
 
+      // A save is a new "save point" in the timetable history.
+      refreshTimetableChanges();
+
       if (silent) {
         // Move the baseline forward to exactly what we just sent, so the
         // next diff is empty and the same slot isn't posted twice. Uses
@@ -926,7 +982,7 @@ export const TimetableProvider: React.FC<{ children: ReactNode }> = ({ children 
     } finally {
       if (!silent) setIsLoadingTimetable(false);
     }
-  }, [timetables, originalTimetables, selectedAcademicYearId, fetchFullSchoolTimetable]);
+  }, [timetables, originalTimetables, selectedAcademicYearId, fetchFullSchoolTimetable, refreshTimetableChanges]);
 
   // The explicit Save button — unchanged behaviour, and still useful as a
   // manual retry when an auto-save failed.
@@ -1066,6 +1122,11 @@ export const TimetableProvider: React.FC<{ children: ReactNode }> = ({ children 
       academicYears,
       selectedAcademicYearId,
       setSelectedAcademicYearId,
+      viewDate,
+      setViewDate,
+      isViewingPast,
+      timetableChanges,
+      refreshTimetableChanges,
     }}>
       {children}
     </TimetableContext.Provider>

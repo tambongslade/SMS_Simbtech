@@ -521,4 +521,20 @@ export const components: Record<string, string> = {
   'Request Type': 'Type de demande',
   'Leave Request': 'Demande de congé',
   'Loan Request': 'Demande de prêt',
+
+  // Timetable history
+  'Timetable history': "Historique de l'emploi du temps",
+  'Show the timetable of': "Afficher l'emploi du temps du",
+  'Back to today': "Revenir à aujourd'hui",
+  'You are looking at the timetable of': "Vous consultez l'emploi du temps du",
+  'in use since': 'en vigueur depuis le',
+  'It is read-only: changes apply from today.': "Il est en lecture seule : les modifications s'appliquent à partir d'aujourd'hui.",
+  'Changes apply from today; past days keep the timetable they had.': "Les modifications s'appliquent à partir d'aujourd'hui ; les jours passés gardent leur emploi du temps.",
+  'Current version in use since': 'Version actuelle en vigueur depuis le',
+  'Days the timetable changed (click to see it)': "Jours où l'emploi du temps a changé (cliquez pour le voir)",
+  'by': 'par',
+  'Show fewer': 'Afficher moins',
+  'Show all': 'Tout afficher',
+  'No change recorded yet: the timetable has been the same since the start of the year.': "Aucune modification enregistrée : l'emploi du temps est le même depuis le début de l'année.",
+  'You are looking at a past day. Go back to today to change the timetable.': "Vous consultez un jour passé. Revenez à aujourd'hui pour modifier l'emploi du temps.",
 };

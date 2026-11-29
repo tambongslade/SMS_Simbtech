@@ -96,6 +96,8 @@ export default function TeacherAttendancePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [teacherSearch, setTeacherSearch] = useState('');
   const [showAllPeriods, setShowAllPeriods] = useState(false);
+  // Periods the user changed on this screen (tapping a status counts, even the one shown).
+  const [touched, setTouched] = useState<Set<number>>(new Set());
 
   const isToday = date === schoolTodayStr();
 
@@ -128,6 +130,7 @@ export default function TeacherAttendancePage() {
           : defaultRow();
       });
       setRows(next);
+      setTouched(new Set());
     } catch (error: any) {
       toast.error(error.message || t('Failed to load teacher attendance.'));
       setDay(null);
@@ -138,8 +141,10 @@ export default function TeacherAttendancePage() {
 
   useEffect(() => { refresh(); }, [refresh]);
 
-  const setRow = (id: number, patch: Partial<RowState>) =>
+  const setRow = (id: number, patch: Partial<RowState>) => {
     setRows(prev => ({ ...prev, [id]: { ...(prev[id] || defaultRow()), ...patch } }));
+    setTouched(prev => (prev.has(id) ? prev : new Set(prev).add(id)));
+  };
 
   const counts = useMemo(() => {
     const c = { PRESENT: 0, LATE: 0, ABSENT: 0 };
@@ -174,14 +179,33 @@ export default function TeacherAttendancePage() {
     });
   }, [day, teacherSearch, showAllPeriods, isToday]);
 
+  // What Save records: only the period(s) the user is on -- on today, the period happening now
+  // (the live window) -- and any period they changed. Never the untouched periods of the rest
+  // of the day, and never a period that has not started yet: those stay "not recorded".
+  const toSave = useMemo(() => {
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const started = (p: { period?: { startTime?: string } }) => {
+      if (!isToday) return true;
+      const start = toMinutes(p.period?.startTime);
+      return start == null || nowMinutes >= start - ELIGIBILITY_WINDOW_MINUTES;
+    };
+    return visiblePeriods.filter(p =>
+      started(p) && (touched.has(p.teacherPeriodId) || (isToday && isEligibleNow(p.period, isToday)))
+    );
+  }, [visiblePeriods, touched, isToday]);
+
   const handleSave = async () => {
-    if (!day || day.periods.length === 0) return;
+    if (!day || toSave.length === 0) {
+      toast.error(t('Mark the period you are on first.'));
+      return;
+    }
     setIsSaving(true);
     try {
       await saveTeacherAttendanceDay({
         date,
         academicYearId: selectedAcademicYear?.id,
-        entries: day.periods.map(p => {
+        entries: toSave.map(p => {
           const r = rows[p.teacherPeriodId] || defaultRow();
           return {
             teacherPeriodId: p.teacherPeriodId,
@@ -195,7 +219,7 @@ export default function TeacherAttendancePage() {
           };
         }),
       });
-      toast.success(t('Teacher attendance saved for the day.'));
+      toast.success(`${toSave.length} ${toSave.length === 1 ? t('period saved') : t('periods saved')}`);
       refresh();
     } catch (error: any) {
       toast.error(error.message || t('Failed to save teacher attendance.'));
@@ -388,10 +412,10 @@ export default function TeacherAttendancePage() {
           <div className="flex justify-end sticky bottom-3">
             <button
               onClick={handleSave}
-              disabled={isSaving || !!day.editLock}
+              disabled={isSaving || !!day.editLock || toSave.length === 0}
               className="px-6 py-2.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 text-sm font-medium shadow-lg"
             >
-              {isSaving ? t('Saving…') : `${t('Save Day')} (${day.periods.length} ${t('periods')})`}
+              {isSaving ? t('Saving…') : `${t('Save')} (${toSave.length} ${toSave.length === 1 ? t('period') : t('periods')})`}
             </button>
           </div>
         </>

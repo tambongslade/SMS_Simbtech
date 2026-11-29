@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { TimetableProvider, useTimetable } from './components/TimetableContext';
+import { TimetableProvider, useTimetable, schoolTodayIso } from './components/TimetableContext';
+import { TimetableHistoryBar } from '@/components/timetable/TimetableHistoryBar';
 import { TimetableGrid } from './components/TimetableGrid';
 import SchoolTimetableView from './components/SchoolTimetableView';
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui";
@@ -43,6 +44,10 @@ const TimetableContent = () => {
     academicYears,
     selectedAcademicYearId,
     setSelectedAcademicYearId,
+    viewDate,
+    setViewDate,
+    isViewingPast,
+    timetableChanges,
   } = useTimetable();
   const [selectedSubClassId, setSelectedSubClassId] = useState<string>('');
   const [viewMode, setViewMode] = useState<'class' | 'school'>('class');
@@ -272,6 +277,15 @@ const TimetableContent = () => {
           </Button>
         </div>
       </div>
+
+      {/* Timetable history: look at any past day; changes apply from today. */}
+      <TimetableHistoryBar
+        viewDate={viewDate}
+        setViewDate={setViewDate}
+        isViewingPast={isViewingPast}
+        changes={timetableChanges}
+        today={schoolTodayIso()}
+      />
 
       <BatchPrintModal
         isOpen={isBatchOpen}
