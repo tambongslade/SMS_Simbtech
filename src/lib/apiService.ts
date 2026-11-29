@@ -319,7 +319,9 @@ async function request<T = any>(
                 if (cached) return cached;
             }
             const friendly = tr('Could not reach the server. Please check your internet connection and try again.');
-            toast.error(friendly, { id: 'api-error' });
+            // A silent probe (e.g. "is the AI assistant available?") must never alarm the user:
+            // its caller just treats the failure as "not available".
+            if (!options.silent) toast.error(friendly, { id: 'api-error' });
             throw new Error(friendly);
         }
         throw error; // Re-throw the error so the calling component can handle it if needed
