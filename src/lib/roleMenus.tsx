@@ -309,6 +309,7 @@ export const menuItems: MenuItemsStructure = {
     { icon: ClipboardDocumentListIcon, label: 'Mark Sheet', href: '/dashboard/dean-of-studies/marksheet' },
     { icon: BookOpenIcon, label: 'Schemes of Work', href: '/dashboard/dean-of-studies/schemes-of-work' },
     { icon: ClipboardDocumentCheckIcon, label: 'Logbook Review', href: '/dashboard/dean-of-studies/teacher-logbook' },
+    { icon: DocumentTextIcon, label: 'Forms', href: '/dashboard/dean-of-studies/forms' },
     { icon: BanknotesIcon, label: 'Request Money', href: '/dashboard/dean-of-studies/finance-requests' },
   ],
   'dean-of-discipline': [
