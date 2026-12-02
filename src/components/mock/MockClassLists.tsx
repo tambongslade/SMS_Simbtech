@@ -3,8 +3,10 @@
 // Mock Exams > Class lists: a COMBINED class list for an examination class (Form 5 or
 // Upper Sixth) — every student of the chosen sub-classes merged into one list in
 // alphabetical order, printed as a PDF on the school letterhead.
-//   GET /mock-exams/class-lists                       exam classes + sub-classes (counts)
-//   GET /mock-exams/class-lists/students?classId=&subClassIds=   on-screen list
+// Choices: each exam class, plus one per level that has several classes
+// ("UPPER SIXTH ARTS & SCIENCE" = both Upper Sixth classes on one list).
+//   GET /mock-exams/class-lists                       the choices + sub-classes (counts)
+//   GET /mock-exams/class-lists/students?classIds=&subClassIds=   on-screen list
 //   GET /mock-exams/class-lists/pdf?...               the printable PDF
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -15,7 +17,7 @@ import { saveFile } from '@/lib/download';
 import { useLanguage } from '@/components/context/LanguageContext';
 
 interface SubClass { id: number; name: string; students: number }
-interface ExamClass { id: number; name: string; subClasses: SubClass[] }
+interface ExamClass { key: string; name: string; classIds: number[]; subClasses: SubClass[] }
 interface Student { id: number; name: string; matricule: string; gender: string; subClassName: string }
 
 const FIELDS: { key: string; label: string }[] = [
@@ -32,7 +34,7 @@ export function MockClassLists() {
   const { t } = useLanguage();
   const [classes, setClasses] = useState<ExamClass[]>([]);
   const [loading, setLoading] = useState(true);
-  const [classId, setClassId] = useState<number | null>(null);
+  const [classId, setClassId] = useState<string | null>(null);
   const [picked, setPicked] = useState<number[]>([]);
   const [fields, setFields] = useState<string[]>(['matricule', 'sex', 'sub_class']);
   const [blanks, setBlanks] = useState(0);
@@ -46,26 +48,26 @@ export function MockClassLists() {
       .then(res => {
         const list = res.data || [];
         setClasses(list);
-        if (list.length) { setClassId(list[0].id); setPicked(list[0].subClasses.map(s => s.id)); }
+        if (list.length) { setClassId(list[0].key); setPicked(list[0].subClasses.map(s => s.id)); }
       })
       .catch((e: any) => toast.error(e?.message || t('Could not load the classes.')))
       .finally(() => setLoading(false));
   }, [t]);
 
-  const cls = useMemo(() => classes.find(c => c.id === classId) || null, [classes, classId]);
+  const cls = useMemo(() => classes.find(c => c.key === classId) || null, [classes, classId]);
 
   // On-screen list follows the choice of class and sub-classes.
   useEffect(() => {
     if (!cls || picked.length === 0) { setStudents(null); return; }
     let live = true;
-    const qs = new URLSearchParams({ classId: String(cls.id), subClassIds: picked.join(',') });
+    const qs = new URLSearchParams({ classIds: cls.classIds.join(','), subClassIds: picked.join(',') });
     apiService.get<{ data: { students: Student[] } }>(`/mock-exams/class-lists/students?${qs}`)
       .then(res => { if (live) setStudents(res.data?.students || []); })
       .catch((e: any) => { if (live) { setStudents([]); toast.error(e?.message || t('Could not load the students.')); } });
     return () => { live = false; };
   }, [cls, picked, t]);
 
-  const chooseClass = (c: ExamClass) => { setClassId(c.id); setPicked(c.subClasses.map(s => s.id)); };
+  const chooseClass = (c: ExamClass) => { setClassId(c.key); setPicked(c.subClasses.map(s => s.id)); };
   const toggleSub = (id: number) => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
   const toggleField = (k: string) => setFields(f => (f.includes(k) ? f.filter(x => x !== k) : FIELDS.map(x => x.key).filter(x => x === k || f.includes(x))));
 
@@ -77,14 +79,14 @@ export function MockClassLists() {
     try {
       const columns = [...fields, ...Array(blanks).fill('empty')];
       const qs = new URLSearchParams({
-        classId: String(cls.id),
+        classIds: cls.classIds.join(','),
         subClassIds: picked.join(','),
         columns: columns.join(','),
         orientation,
       });
       if (title.trim()) qs.set('title', title.trim());
       const blob = await apiService.get<Blob>(`/mock-exams/class-lists/pdf?${qs}`, undefined, 'blob');
-      await saveFile(blob, `combined-class-list-${cls.name.replace(/\s+/g, '-').toLowerCase()}.pdf`, 'application/pdf');
+      await saveFile(blob, `combined-class-list-${cls.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf`, 'application/pdf');
       toast.success(t('Combined class list ready.'), { id });
     } catch (e: any) {
       toast.error(e?.message || t('Could not make the class list.'), { id });
@@ -103,8 +105,8 @@ export function MockClassLists() {
           <div className="mb-1 text-sm font-medium text-gray-700">{t('Class')}</div>
           <div className="flex flex-wrap gap-2">
             {classes.map(c => (
-              <button key={c.id} onClick={() => chooseClass(c)}
-                className={`rounded-md border px-3 py-1.5 text-sm font-medium ${c.id === classId ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'}`}>
+              <button key={c.key} onClick={() => chooseClass(c)}
+                className={`rounded-md border px-3 py-1.5 text-sm font-medium ${c.key === classId ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'}`}>
                 {c.name}
               </button>
             ))}
