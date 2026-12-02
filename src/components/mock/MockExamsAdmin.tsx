@@ -5,6 +5,7 @@
 //    GCE grade boundaries (out of 20; O Level for Form 5, A Level for Upper Sixth)
 //  - Enter marks: the same mark sheet as the teachers (administrators can correct any mark)
 //  - Results: grades per subject and rank in class; result slips as PDF
+//  - Class lists: combined class list (all sub-classes of Form 5 / Upper Sixth, A to Z)
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-hot-toast';
@@ -14,6 +15,7 @@ import { saveFile } from '@/lib/download';
 import { useLanguage } from '@/components/context/LanguageContext';
 import { sortClassesByLevel } from '@/lib/classOrdering';
 import { MockMarkSheet } from './MockMarkSheet';
+import { MockClassLists } from './MockClassLists';
 
 interface Band { grade: string; min: number; points: number; pass: boolean }
 type Scale = { O: Band[]; A: Band[] };
@@ -41,7 +43,7 @@ const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'nume
 /** Grade scale keys come back as O / A but may have been rewritten; read either spelling. */
 const readScale = (s: any): Scale => ({ O: s?.O ?? s?.o ?? [], A: s?.A ?? s?.a ?? [] });
 
-type Tab = 'mocks' | 'marks' | 'results';
+type Tab = 'mocks' | 'marks' | 'results' | 'classlists';
 
 export default function MockExamsAdmin() {
   const { t } = useLanguage();
@@ -77,6 +79,7 @@ export default function MockExamsAdmin() {
     { key: 'mocks', label: t('Mock exams') },
     { key: 'marks', label: t('Enter marks') },
     { key: 'results', label: t('Results') },
+    { key: 'classlists', label: t('Class lists') },
   ];
 
   const setStatus = async (m: Mock, status: 'OPEN' | 'CLOSED') => {
@@ -99,10 +102,10 @@ export default function MockExamsAdmin() {
           <h1 className="text-2xl font-bold text-gray-900">{t('Mock Exams')}</h1>
           <p className="text-sm text-gray-500">{t('GCE trial exams for the examination classes (Form 5, Upper Sixth). Results are printed as grades.')} {yearName && `· ${yearName}`}</p>
         </div>
-        <div className="inline-flex overflow-hidden rounded-md border border-gray-300 text-sm" role="tablist">
+        <div className="inline-flex flex-wrap overflow-hidden rounded-md border border-gray-300 text-sm" role="tablist">
           {tabs.map(x => (
             <button key={x.key} role="tab" aria-selected={tab === x.key} onClick={() => setTab(x.key)}
-              className={`px-4 py-2 font-medium ${tab === x.key ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}>{x.label}</button>
+              className={`px-3 py-2 font-medium sm:px-4 ${tab === x.key ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}>{x.label}</button>
           ))}
         </div>
       </div>
@@ -146,6 +149,8 @@ export default function MockExamsAdmin() {
 
       {tab === 'marks' && <MockMarkSheet mocks={mocks} admin />}
       {tab === 'results' && <MockResults mocks={mocks} />}
+
+      {tab === 'classlists' && <MockClassLists />}
 
       {editing && (
         <MockEditor
