@@ -1,7 +1,7 @@
 'use client';
 
 // Text messages (SMS) to parents — Super Manager and Manager.
-// The server checks the Orange bundle, queues the messages and sends them in the background (5 per second);
+// The server checks the SMS balance (ObitSMS account, or the Orange bundle), queues the messages and sends them in the background (5 per second);
 // this page composes, previews the audience and shows what was sent.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -11,6 +11,8 @@ import { Button } from '@/components/ui';
 
 type Status = {
   configured: boolean;
+  provider?: 'OBIT' | 'ORANGE' | null;
+  providerName?: string | null;
   balance: { units: number; expiresAt: string | null } | null;
   balanceError: string | null;
   maxBatch: number;
@@ -99,10 +101,12 @@ export default function SmsCenter() {
   const count = parts(message);
   const totalSms = list.length * count.parts;
   const balanceUnits = status?.balance?.units;
+  const isObit = status?.provider === 'OBIT';
+  const account = isObit ? 'ObitSMS account' : 'bundle';
 
   const send = async () => {
     if (!list.length || !message.trim()) return;
-    const ok = window.confirm(`Send this message to ${list.length} number${list.length === 1 ? '' : 's'}?\nIt will use about ${totalSms} SMS from the bundle.`);
+    const ok = window.confirm(`Send this message to ${list.length} number${list.length === 1 ? '' : 's'}?\nIt will use about ${totalSms} SMS from the ${account}.`);
     if (!ok) return;
     setSending(true);
     try {
@@ -131,20 +135,20 @@ export default function SmsCenter() {
     <div className="space-y-5 max-w-5xl mx-auto">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Text Messages (SMS)</h1>
-        <p className="text-sm text-gray-600 mt-0.5">Send an SMS to parents. Messages are sent through the school&apos;s Orange SMS bundle.</p>
+        <p className="text-sm text-gray-600 mt-0.5">Send an SMS to parents. Messages are sent through the school&apos;s {status?.providerName ?? 'SMS'} account.</p>
       </div>
 
       {status && !status.configured && (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          Sending is not set up yet. Once the Orange SMS account details are added to the server, this page can send. You can still prepare a message and check the recipients.
+          Sending is not set up yet. Once the ObitSMS API key (OBIT_SMS_API_KEY) is added to the server, this page can send. You can still prepare a message and check the recipients.
         </div>
       )}
       {status?.configured && (
         <div className="rounded-lg border border-gray-200 bg-white p-4 text-sm flex flex-wrap items-center gap-x-6 gap-y-1">
           {status.balance
-            ? <span><b>{status.balance.units.toLocaleString()}</b> SMS left in the bundle{status.balance.expiresAt ? ` · valid until ${new Date(status.balance.expiresAt).toLocaleDateString()}` : ''}</span>
-            : <span className="text-gray-500">{status.balanceError ? `Could not read the bundle (${status.balanceError})` : 'Reading the bundle…'}</span>}
-          {balanceUnits !== undefined && balanceUnits < 50 && <span className="text-red-600 font-medium">Low balance — buy a new bundle on the Orange developer site.</span>}
+            ? <span><b>{status.balance.units.toLocaleString()}</b> SMS left on the {account}{status.balance.expiresAt ? ` · valid until ${new Date(status.balance.expiresAt).toLocaleDateString()}` : ''}</span>
+            : <span className="text-gray-500">{status.balanceError ? `Could not read the ${account} (${status.balanceError})` : `Reading the ${account}…`}</span>}
+          {balanceUnits !== undefined && balanceUnits < 50 && <span className="text-red-600 font-medium">{isObit ? 'Low balance — recharge the school account on obitsms.com.' : 'Low balance — buy a new bundle on the Orange developer site.'}</span>}
         </div>
       )}
 
