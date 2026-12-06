@@ -15,7 +15,6 @@ import {
   ClipboardDocumentCheckIcon,
   BuildingLibraryIcon,
   ArchiveBoxIcon,
-  ChevronRightIcon,
   CalendarDaysIcon,
   UsersIcon,
   MegaphoneIcon,
@@ -177,17 +176,7 @@ export const menuItems: MenuItemsStructure = {
   'super-manager': [
     { label: 'Menu', href: '/dashboard/super-manager', icon: HomeIcon },
     { label: 'Ask (AI)', href: '/dashboard/super-manager/ask', icon: SparklesIcon },
-    {
-      label: 'Personnel Management', href: '/dashboard/super-manager/personnel-management', icon: UserGroupIcon, navigates: true, subItems: [
-        { label: 'All Personnel', href: '/dashboard/super-manager/personnel-management', icon: ChevronRightIcon },
-        { label: 'Vice Principals', href: '/dashboard/super-manager/vice-principal-management', icon: ChevronRightIcon },
-        { label: 'Discipline Masters', href: '/dashboard/super-manager/discipline-master-management', icon: ChevronRightIcon },
-        { label: 'Teachers', href: '/dashboard/super-manager/teacher-management', icon: ChevronRightIcon },
-        { label: 'Parents', href: '/dashboard/super-manager/parents-management', icon: ChevronRightIcon },
-        { label: 'Bursars', href: '/dashboard/super-manager/bursar-management', icon: ChevronRightIcon },
-        { label: 'Guidance Counselors', href: '/dashboard/super-manager/guidance-counselor-management', icon: ChevronRightIcon },
-      ]
-    },
+    { label: 'Personnel Management', href: '/dashboard/super-manager/personnel-management', icon: UserGroupIcon },
     { label: 'Classes & Subclasses', href: '/dashboard/super-manager/classes', icon: BuildingLibraryIcon },
     { label: 'Student Management', href: '/dashboard/super-manager/student-management', icon: UsersIcon },
     { label: 'Enrollment', href: '/dashboard/super-manager/enrollment', icon: UsersIcon },
