@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
+import { sessionReallyEnded } from '@/lib/sessionCheck';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { clearCachedReads } from '@/lib/offline/cache';
@@ -220,8 +221,16 @@ const apiCall = async <T,>(endpoint: string, options: RequestInit = {}): Promise
     if (response.status === 401 && endpoint !== '/auth/login') {
         // Only a rejected token ends the session; a 401 from a role-restricted
         // endpoint must not wipe a good login.
+        // And only when the server confirms it (twice): a deploy restart or a stale page
+        // can answer 401 while the session is fine.
         const body = await response.clone().json().catch(() => ({}));
-        if (endpoint === '/auth/me' || TOKEN_REJECTED.test(String(body?.error ?? ''))) clearAuthData();
+        if (endpoint === '/auth/me' || TOKEN_REJECTED.test(String(body?.error ?? ''))) {
+            if (await sessionReallyEnded()) {
+                clearAuthData();
+                throw new HttpError('Authentication failed or session expired. Please log in again.', 401);
+            }
+            throw new HttpError('The server is not answering yet. Please try again in a moment.', 503);
+        }
         throw new HttpError('Authentication failed or session expired. Please log in again.', 401);
     }
 
@@ -253,8 +262,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 try {
                     await refreshUser();
                 } catch (error) {
+                    // refreshUser handles a rejected session itself; anything else (no
+                    // network, the server restarting) must not sign anyone out.
                     console.error('Failed to refresh user:', error);
-                    clearAuthData();
+                    if (error instanceof HttpError && error.status === 401 && (await sessionReallyEnded())) clearAuthData();
                 }
             } else {
                 // Parent portal sessions are matricule-based and token-free —

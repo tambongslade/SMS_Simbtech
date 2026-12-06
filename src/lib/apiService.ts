@@ -1,4 +1,5 @@
 import { toast } from 'react-hot-toast';
+import { sessionReallyEnded } from '@/lib/sessionCheck';
 import {
     knownOffline,
     maybeQueueWrite,
@@ -24,21 +25,6 @@ const clearAuthData = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('userData');
         localStorage.removeItem('userRole');
-    }
-};
-
-// Server messages that mean the token itself is no good (auth.middleware.ts).
-const TOKEN_REJECTED = /invalid token|token expired|invalidated|not active|no token provided/i;
-
-// Ask the server whether the saved login still works (GET /auth/me only needs a valid token).
-const sessionStillValid = async (): Promise<boolean> => {
-    try {
-        const r = await fetch(`${API_BASE_URL}/auth/me`, {
-            headers: { Authorization: `Bearer ${getAuthToken()}` },
-        });
-        return r.status !== 401; // a network/5xx hiccup keeps the session
-    } catch {
-        return true;
     }
 };
 
@@ -241,7 +227,9 @@ async function request<T = any>(
             let serverMsg = '';
             try { serverMsg = String((await response.clone().json())?.error ?? ''); } catch { /* non-JSON */ }
             const noToken = !getAuthToken();
-            const tokenBad = noToken || TOKEN_REJECTED.test(serverMsg) || !(await sessionStillValid());
+            // Signed out only when the server clearly ended this session (twice, a few
+            // seconds apart): a deploy restart or a broken link never signs anyone out.
+            const tokenBad = noToken || (await sessionReallyEnded());
             reportSessionNote(tokenBad ? 'logout' : 'kept', endpoint, serverMsg);
             if (!tokenBad) {
                 const msg = tr("You don't have access to this, or it is not available right now.");

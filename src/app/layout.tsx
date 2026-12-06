@@ -12,6 +12,7 @@ import type { Metadata, Viewport } from 'next';
 import React from 'react';
 import ServiceWorkerRegister from '@/components/pwa/ServiceWorkerRegister';
 import ChunkErrorReload from '@/components/pwa/ChunkErrorReload';
+import MaintenanceNotice from '@/components/pwa/MaintenanceNotice';
 import CapacitorBackButton from '@/components/CapacitorBackButton';
 import OneSignalInit from '@/components/OneSignalInit';
 import PushPrompt from '@/components/PushPrompt';
@@ -72,6 +73,8 @@ export default function RootLayout({
         <SWRProvider>
           <AuthProvider>
             <LanguageProvider>
+              {/* Updates and restarts: a maintenance screen instead of errors or sign-outs. */}
+              <MaintenanceNotice />
               <OfflineProvider>
                 <OfflineBanner />
                 <PushPrompt />

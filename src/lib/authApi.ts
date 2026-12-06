@@ -1,4 +1,5 @@
 import { toast } from 'react-hot-toast';
+import { sessionReallyEnded } from '@/lib/sessionCheck';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000/api/v1';
 
@@ -134,6 +135,10 @@ const apiCall = async <T>(
 
         // Handle 401 Unauthorized
         if (response.status === 401) {
+            // Not every 401 means the session ended (deploy restart, stale page): check first.
+            if (!(await sessionReallyEnded())) {
+                throw new Error('That did not work. Please try again in a moment.');
+            }
             clearAuthData();
             const errorMessage = 'Your session has expired. Please log in again.';
 

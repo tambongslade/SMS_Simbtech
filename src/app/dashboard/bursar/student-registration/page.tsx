@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { sessionReallyEnded } from '@/lib/sessionCheck';
 import { sortClassesByLevel, sortSubClassesByLevel } from '@/lib/classOrdering';
 import { toast } from 'react-hot-toast';
 import {
@@ -971,7 +972,12 @@ export default function StudentManagement() {
             });
 
             if (response.status === 401) {
-                // Simplified 401 handling here as apiService is not used for this specific call
+                // Not every 401 means the session ended (deploy restart): check before signing out.
+                if (!(await sessionReallyEnded())) {
+                    toast.error('The export did not work. Please try again in a moment.', { id: 'export-toast' });
+                    setIsLoading(false);
+                    return;
+                }
                 toast.error("Session expired. Please log in again.", { id: 'export-toast' });
                 localStorage.removeItem('token');
                 localStorage.removeItem('userData');
