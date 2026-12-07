@@ -161,11 +161,12 @@ export default function SubmissionOverview({ examSequenceId }: { examSequenceId:
                                                                             {status === 'partial' && (
                                                                                 <span className="text-gray-500"> ({s.marksSubmitted}/{s.totalStudents})</span>
                                                                             )}
-                                                                            {status !== 'complete' && (
-                                                                                <span className="text-gray-400"> – {s.assignedTeachers.length > 0
+                                                                            {/* Marks entered: who actually filled them. None yet: who should. */}
+                                                                            <span className="text-gray-400"> – {status !== 'missing'
+                                                                                ? (s.submittedBy.length > 0 ? s.submittedBy.map(t => t.name).join(', ') : 'unknown')
+                                                                                : s.assignedTeachers.length > 0
                                                                                     ? s.assignedTeachers.map(t => t.name).join(', ')
                                                                                     : 'no teacher in the timetable'}</span>
-                                                                            )}
                                                                         </li>
                                                                     ))}
                                                                 </ul>
