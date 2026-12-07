@@ -605,7 +605,7 @@ function SequenceReportCards() {
     );
 
     return (
-        <div className="min-h-screen bg-gray-50 p-6">
+        <div className="min-h-screen bg-gray-50 px-0 py-2 sm:p-6">
             <div className="max-w-full mx-auto">
                 <h1 className="text-2xl font-bold text-gray-900 mb-6">Report Card Generation</h1>
 

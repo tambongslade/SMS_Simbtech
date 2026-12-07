@@ -100,7 +100,7 @@ export default function AskAssistant() {
     const unavailable = status && (!status.configured || !status.modelAvailable);
 
     return (
-        <div className="flex flex-col h-full max-w-5xl mx-auto p-4 sm:p-6">
+        <div className="flex flex-col h-full max-w-5xl mx-auto px-0 py-2 sm:p-6">
             <header className="mb-4">
                 <h1 className="flex items-center gap-2 text-2xl font-semibold text-gray-900">
                     <SparklesIcon className="w-7 h-7 text-indigo-600" />

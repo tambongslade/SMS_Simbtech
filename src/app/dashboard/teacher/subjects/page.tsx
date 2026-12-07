@@ -123,7 +123,7 @@ export default function TeacherSubjects() {
   // Prevent hydration mismatch by not rendering interactive content until mounted
   if (!isMounted) {
     return (
-      <div className="p-6 space-y-6">
+      <div className="px-0 py-2 sm:p-6 space-y-6">
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-2xl font-bold">{t('My Subjects')}</h1>
@@ -140,7 +140,7 @@ export default function TeacherSubjects() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-0 py-2 sm:p-6 space-y-6">
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>

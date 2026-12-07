@@ -503,7 +503,7 @@ export default function ExaminationStructurePage() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 p-6">
+        <div className="min-h-screen bg-gray-50 px-0 py-2 sm:p-6">
             <div className="max-w-5xl mx-auto">
                 <div className="flex flex-col md:flex-row justify-between md:items-center mb-6 bg-white p-4 rounded-lg shadow-sm gap-4">
                     <h1 className="text-2xl font-bold text-gray-900">{t('Examination Structure')}</h1>

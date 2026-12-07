@@ -312,7 +312,7 @@ export default function SeizedItemsPage() {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-5 max-w-4xl mx-auto">
+    <div className="px-0 py-2 sm:p-4 md:p-6 space-y-5 max-w-4xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">

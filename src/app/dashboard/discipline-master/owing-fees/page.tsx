@@ -101,7 +101,7 @@ export default function OwingFeesPage() {
     const amountTitle = installment === 'all' ? 'Balance for the year' : `Still to pay by ${instLabel}`;
 
     return (
-        <div className="p-4 sm:p-6 space-y-6">
+        <div className="px-0 py-2 sm:p-6 space-y-6">
             <div>
                 <h1 className="text-2xl font-bold text-gray-900">Owing Fees</h1>
                 <p className="text-gray-600">

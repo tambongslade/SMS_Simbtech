@@ -252,7 +252,7 @@ export default function TeacherStudents() {
   }, [selectedSubClass, selectedSubject, debouncedSearch]);
 
   return (
-    <div className="p-4 sm:p-6 max-w-full overflow-x-hidden">
+    <div className="px-0 py-2 sm:p-6 max-w-full overflow-x-hidden">
       <h1 className="text-2xl font-bold mb-2">{t('My Students')}</h1>
       <p className="text-gray-600 mb-6">{t('Students in classes where you teach at least one subject')}</p>
 

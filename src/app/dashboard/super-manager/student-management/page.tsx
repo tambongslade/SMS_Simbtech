@@ -1253,7 +1253,7 @@ export default function StudentManagement() {
 
     // JSX remains largely the same, only API call logic changes
     return (
-        <div className="min-h-screen bg-gray-50 p-4 md:p-6">
+        <div className="min-h-screen bg-gray-50 px-0 py-2 sm:p-4 md:p-6">
             <div className="max-w-7xl mx-auto">
                 {/* Header */}
                 <div className="bg-white rounded-lg shadow-sm p-4 md:p-6 mb-6">

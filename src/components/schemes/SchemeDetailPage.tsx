@@ -295,7 +295,7 @@ export function SchemeDetailPage({ schemeId, basePath, readOnly = false }: Schem
   }
   if (!scheme) {
     return (
-      <div className="min-h-screen bg-gray-50 p-6">
+      <div className="min-h-screen bg-gray-50 px-0 py-2 sm:p-6">
         <Button variant="outline" leftIcon={ArrowLeftIcon} onClick={() => router.push(basePath)}>
           Back
         </Button>
@@ -305,7 +305,7 @@ export function SchemeDetailPage({ schemeId, basePath, readOnly = false }: Schem
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6">
+    <div className="min-h-screen bg-gray-50 px-0 py-2 sm:p-4 md:p-6">
       <div className="max-w-4xl mx-auto space-y-4">
         <Button variant="ghost" size="sm" leftIcon={ArrowLeftIcon} onClick={() => router.push(basePath)}>
           All schemes

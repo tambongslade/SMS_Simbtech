@@ -12,8 +12,8 @@ export default function MarksManagementTabs() {
     const onEntry = pathname.replace(/\/$/, '').endsWith('/entry');
     const onMissing = pathname.replace(/\/$/, '').endsWith('/missing');
     const tabs = [
-        { href: base, label: 'Marks', active: !onStatus && !onEntry && !onMissing },
-        { href: `${base}/entry`, label: 'Enter / edit marks', active: onEntry },
+        { href: base, label: 'Overview', active: !onStatus && !onEntry && !onMissing },
+        { href: `${base}/entry`, label: 'View / edit marks', active: onEntry },
         { href: `${base}/missing`, label: 'Missing marks', active: onMissing },
         { href: `${base}/submission-status`, label: 'Submission status', active: onStatus },
     ];

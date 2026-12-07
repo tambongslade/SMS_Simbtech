@@ -382,7 +382,7 @@ export default function DefaultersReport() {
     );
 
     return (
-        <div className="p-4 sm:p-6 space-y-6">
+        <div className="px-0 py-2 sm:p-6 space-y-6">
             <div>
                 <h1 className="text-2xl font-bold text-gray-900">Fee Defaulters</h1>
                 <p className="text-gray-600">

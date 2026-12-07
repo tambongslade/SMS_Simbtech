@@ -229,7 +229,7 @@ export default function TeacherAttendancePage() {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-5 max-w-4xl mx-auto">
+    <div className="px-0 py-2 sm:p-4 md:p-6 space-y-5 max-w-4xl mx-auto">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">{t('Teacher Attendance')}</h1>
         <p className="text-sm text-gray-500 mt-1">

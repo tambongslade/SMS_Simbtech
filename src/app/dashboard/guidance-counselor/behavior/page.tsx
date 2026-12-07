@@ -333,7 +333,7 @@ function BehaviorPageContent() {
   };
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+    <div className="px-0 py-2 sm:p-6 space-y-6 max-w-7xl mx-auto">
       {/* Toast Notification */}
       {toast.show && (
         <div className={`fixed top-4 right-4 z-50 p-4 rounded-md shadow-lg text-white ${
@@ -737,7 +737,7 @@ function BehaviorPageContent() {
 // Loading component for Suspense fallback
 function BehaviorPageLoading() {
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+    <div className="px-0 py-2 sm:p-6 space-y-6 max-w-7xl mx-auto">
       <div className="animate-pulse">
         <div className="h-8 bg-gray-200 rounded w-1/4 mb-2"></div>
         <div className="h-4 bg-gray-200 rounded w-1/2 mb-6"></div>

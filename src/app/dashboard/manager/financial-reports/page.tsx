@@ -99,7 +99,7 @@ export default function ManagerFinancialReportsPage() {
     const maxCategoryAmount = Math.max(0, ...(expenditureSummary?.byCategory ?? []).map(c => c.amount));
 
     return (
-        <div className="p-4 sm:p-6 space-y-6">
+        <div className="px-0 py-2 sm:p-6 space-y-6">
             {/* Header */}
             <div>
                 <h1 className="text-2xl font-bold text-gray-900">{t('Financial Reports')}</h1>

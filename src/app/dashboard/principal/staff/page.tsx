@@ -65,7 +65,7 @@ export default function PersonnelManagement() {
   } = usePersonnelManagement();
 
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
+    <div className="min-h-screen bg-gray-100 px-0 py-2 sm:p-6">
       <div className="max-w-full mx-auto">
         {/* Page Header */}
         <div className="bg-white rounded-lg shadow-sm p-6 mb-6">

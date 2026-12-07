@@ -222,7 +222,7 @@ export default function FeeAuditRoster() {
   // ── Access guard ─────────────────────────────────────────────────────────
   if (!canAccess) {
     return (
-      <div className="p-6 flex items-center justify-center min-h-64">
+      <div className="px-0 py-2 sm:p-6 flex items-center justify-center min-h-64">
         <div className="text-center">
           <XCircleIcon className="mx-auto h-12 w-12 text-red-500 mb-4" />
           <h1 className="text-xl font-bold text-gray-800 mb-2">Access Denied</h1>
@@ -233,7 +233,7 @@ export default function FeeAuditRoster() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-5">
+    <div className="px-0 py-2 sm:p-4 md:p-6 space-y-5">
 
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

@@ -116,7 +116,7 @@ export default function ParentStudentDashboard() {
 
   if (error) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center p-6">
+      <div className="min-h-[60vh] flex items-center justify-center px-0 py-2 sm:p-6">
         <div className="max-w-md w-full rounded-3xl bg-white shadow-sm border border-slate-100 p-8 text-center">
           <div className="mx-auto h-14 w-14 rounded-2xl bg-rose-50 flex items-center justify-center">
             <ExclamationCircleIcon className="w-8 h-8 text-rose-500" />

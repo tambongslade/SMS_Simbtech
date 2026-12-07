@@ -186,7 +186,7 @@ export default function FeeDefaultersMailingPage() {
     };
 
     return (
-        <div className="p-4 sm:p-6 space-y-6">
+        <div className="px-0 py-2 sm:p-6 space-y-6">
             <div>
                 <Link href="/dashboard/parent-mailing" className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:underline mb-2">
                     <ArrowLeftIcon className="w-3.5 h-3.5" /> Parent Mailing

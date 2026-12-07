@@ -90,7 +90,7 @@ function ChildSnapshotInner() {
   // No matricule chosen — show the child picker
   if (!matricule) {
     return (
-      <div className="p-4 md:p-6 max-w-3xl mx-auto space-y-5">
+      <div className="px-0 py-2 sm:p-4 md:p-6 max-w-3xl mx-auto space-y-5">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-gray-900">{t('Results & Report Cards')}</h1>
           <p className="text-sm text-gray-500 mt-1">{t('Choose a child to see their full academic snapshot.')}</p>
@@ -123,7 +123,7 @@ function ChildSnapshotInner() {
   }
 
   return (
-    <div className="p-4 md:p-6 max-w-3xl mx-auto space-y-4">
+    <div className="px-0 py-2 sm:p-4 md:p-6 max-w-3xl mx-auto space-y-4">
       <div className="flex items-center justify-between gap-2">
         <button
           onClick={() => router.push('/dashboard/parent-student/child-snapshot')}

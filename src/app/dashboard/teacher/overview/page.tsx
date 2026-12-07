@@ -162,7 +162,7 @@ export default function TeacherDashboard() {
 
   if (isLoading) {
     return (
-      <div className="p-4 sm:p-6">
+      <div className="px-0 py-2 sm:p-6">
         <div className="animate-pulse space-y-6">
           <div className="h-8 bg-gray-200 rounded w-1/4"></div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
@@ -184,7 +184,7 @@ export default function TeacherDashboard() {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-6">
+    <div className="px-0 py-2 sm:p-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{t('Teacher Dashboard')}</h1>
         <div className="text-sm text-gray-500">

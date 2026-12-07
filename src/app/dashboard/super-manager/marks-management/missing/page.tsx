@@ -68,7 +68,7 @@ export default function MissingMarksPage() {
     const shownCount = shown.reduce((n, c) => n + c.students.length, 0);
 
     return (
-        <div className="container mx-auto p-6">
+        <div className="container mx-auto px-0 py-2 sm:p-6">
             <h1 className="text-2xl font-bold mb-4">Marks Management</h1>
             <MarksManagementTabs />
 

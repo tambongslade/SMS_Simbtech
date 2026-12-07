@@ -215,7 +215,7 @@ export default function FeesPaymentManagement() {
 
     // --- JSX ---
     return (
-        <div className="p-4 md:p-6 min-h-screen bg-gray-50">
+        <div className="px-0 py-2 sm:p-4 md:p-6 min-h-screen bg-gray-50">
             <h1 className="text-2xl font-bold text-gray-800 mb-4">Fees Payment Tracking</h1>
             <p className="text-gray-600 mb-6">Monitor student fee payments across different classes.</p>
 

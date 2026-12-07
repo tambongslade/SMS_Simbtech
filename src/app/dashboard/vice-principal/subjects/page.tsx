@@ -465,7 +465,7 @@ export default function SubjectManagementPage() {
 
   // --- JSX Rendering ---
     return (
-        <div className="min-h-screen bg-gray-50 p-6">
+        <div className="min-h-screen bg-gray-50 px-0 py-2 sm:p-6">
       <div className="max-w-6xl mx-auto">
                 {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 bg-white p-4 rounded-lg shadow-sm gap-3">

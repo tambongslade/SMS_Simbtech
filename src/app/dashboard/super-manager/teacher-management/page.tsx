@@ -86,7 +86,7 @@ export default function TeacherManagementPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 bg-gray-50 min-h-screen">
+    <div className="px-0 py-2 sm:p-6 bg-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto">
         <div className="mb-6 bg-white p-4 rounded-lg shadow-sm">
           <h1 className="text-2xl font-bold text-gray-900">{t('Teacher Management')}</h1>

@@ -278,7 +278,7 @@ export default function Exams() {
 
     if (!isMounted) {
         return (
-            <div className="p-6 space-y-6">
+            <div className="px-0 py-2 sm:p-6 space-y-6">
                 <div className="flex justify-between items-center">
                     <div>
                         <h1 className="text-2xl font-bold">Exam Papers Management</h1>
@@ -298,7 +298,7 @@ export default function Exams() {
     }
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="px-0 py-2 sm:p-6 space-y-6">
             <div className="flex justify-between items-center">
                 <div>
                     <h1 className="text-2xl font-bold">Exam Papers Management</h1>

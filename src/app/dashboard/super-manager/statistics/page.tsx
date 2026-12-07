@@ -300,7 +300,7 @@ export default function StatisticsPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-5 p-4">
+    <div className="max-w-7xl mx-auto space-y-5 px-0 py-2 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-2">

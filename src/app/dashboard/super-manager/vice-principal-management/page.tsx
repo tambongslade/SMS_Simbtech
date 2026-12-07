@@ -209,7 +209,7 @@ export default function VicePrincipalManagement() {
     };
 
     return (
-        <div className="p-6 bg-gray-50 min-h-screen">
+        <div className="px-0 py-2 sm:p-6 bg-gray-50 min-h-screen">
             <div className="max-w-7xl mx-auto">
                 {/* Header */}
                 <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-lg shadow-sm">

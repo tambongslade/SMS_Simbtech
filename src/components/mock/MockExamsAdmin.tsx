@@ -96,7 +96,7 @@ export default function MockExamsAdmin() {
   };
 
   return (
-    <div className="space-y-4 p-4 sm:p-6">
+    <div className="space-y-4 px-0 py-2 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{t('Mock Exams')}</h1>

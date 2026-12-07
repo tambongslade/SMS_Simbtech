@@ -102,7 +102,7 @@ export function LogbookReviewPage({ department }: { department?: 'mine' } = {}) 
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6">
+    <div className="min-h-screen bg-gray-50 px-0 py-2 sm:p-4 md:p-6">
       <div className="max-w-5xl mx-auto space-y-4">
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 md:p-6">
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">

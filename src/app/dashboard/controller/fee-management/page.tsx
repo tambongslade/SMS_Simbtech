@@ -699,7 +699,7 @@ export default function ControllerFeeManagementPage() {
 
   if (!academicYearId) {
     return (
-      <div className="p-6 flex items-center justify-center min-h-64">
+      <div className="px-0 py-2 sm:p-6 flex items-center justify-center min-h-64">
         <div className="text-center">
           <ExclamationCircleIcon className="h-12 w-12 text-yellow-400 mx-auto mb-3" />
           <p className="text-gray-600 font-medium">{t('No academic year selected')}</p>
@@ -710,7 +710,7 @@ export default function ControllerFeeManagementPage() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="px-0 py-2 sm:p-4 md:p-6 space-y-6">
       {/* ── Header ────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>

@@ -190,7 +190,7 @@ function FeesOverviewContent() {
     }, [rows, selectedClassId, showOwingOnly, search]);
 
     return (
-        <div className="flex-1 p-4 space-y-6">
+        <div className="flex-1 px-0 py-2 sm:p-4 space-y-6">
             {/* Header / breadcrumb */}
             <div>
                 <div className="flex items-center gap-2 text-sm text-gray-500">

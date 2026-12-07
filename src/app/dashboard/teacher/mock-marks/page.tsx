@@ -16,7 +16,7 @@ export default function TeacherMockMarksPage() {
       .catch(() => setMocks([]));
   }, []);
   return (
-    <div className="space-y-4 p-4 sm:p-6">
+    <div className="space-y-4 px-0 py-2 sm:p-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">{t('Mock Exam Marks')}</h1>
         <p className="text-sm text-gray-500">{t('Enter each student’s mark out of 20; the GCE grade is shown beside it.')}</p>

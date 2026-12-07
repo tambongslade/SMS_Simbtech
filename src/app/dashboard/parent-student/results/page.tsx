@@ -175,7 +175,7 @@ const ParentStudentResultsPage: FC<ParentStudentResultsPageProps> = ({ matricule
 
   if (!matricule) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center p-6">
+      <div className="min-h-[60vh] flex items-center justify-center px-0 py-2 sm:p-6">
         <div className="max-w-md w-full rounded-3xl bg-white shadow-sm border border-slate-100 p-8 text-center">
           <AcademicCapIcon className="mx-auto h-12 w-12 text-slate-300" />
           <h2 className="mt-4 text-lg font-semibold text-slate-900">{t('No child selected')}</h2>
@@ -189,7 +189,7 @@ const ParentStudentResultsPage: FC<ParentStudentResultsPageProps> = ({ matricule
 
   if (error) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center p-6">
+      <div className="min-h-[60vh] flex items-center justify-center px-0 py-2 sm:p-6">
         <div className="max-w-md w-full rounded-3xl bg-white shadow-sm border border-slate-100 p-8 text-center">
           <ExclamationCircleIcon className="mx-auto h-12 w-12 text-rose-400" />
           <h2 className="mt-4 text-lg font-semibold text-slate-900">{t('Could not load results')}</h2>

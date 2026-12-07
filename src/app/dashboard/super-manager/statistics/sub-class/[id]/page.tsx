@@ -111,7 +111,7 @@ function SubClassStatistics() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4 p-4">
+    <div className="max-w-7xl mx-auto space-y-4 px-0 py-2 sm:p-4">
       <button onClick={() => router.push(statisticsHref || '/dashboard')} className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline">
         <ArrowLeftIcon className="w-4 h-4" /> Back to Statistics
       </button>

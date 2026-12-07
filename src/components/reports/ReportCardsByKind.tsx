@@ -149,7 +149,7 @@ function OnDemandReportCards({ kind }: { kind: 'term' | 'annual' }) {
   );
 
   return (
-    <div className="p-6">
+    <div className="px-0 py-2 sm:p-6">
       <div className="space-y-5 rounded-lg bg-white p-5 shadow-sm">
         <div>
           <h2 className="text-lg font-semibold text-gray-900">{kind === 'term' ? t('Term report cards') : t('Annual report cards')}</h2>

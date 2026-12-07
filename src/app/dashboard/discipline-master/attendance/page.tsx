@@ -864,7 +864,7 @@ const AttendanceDashboardPage: React.FC = () => {
   const currentSubclasses = sortSubClassesByLevel(classes.find(c => c.id === selectedClassId)?.subClasses || []);
 
   return (
-    <div className="container mx-auto p-4 md:p-6">
+    <div className="container mx-auto px-0 py-2 sm:p-4 md:p-6">
       <Toaster position="top-center" reverseOrder={false} />
 
       {/* Header */}

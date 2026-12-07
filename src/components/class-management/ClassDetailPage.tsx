@@ -248,7 +248,7 @@ export default function ClassDetailPage() {
 
     if (!isLoadingClass && !classInfo) {
         return (
-            <div className="p-6">
+            <div className="px-0 py-2 sm:p-6">
                 <Link href={basePath} className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-800">
                     <ArrowLeftIcon className="h-4 w-4" /> Back to Classes
                 </Link>
@@ -258,7 +258,7 @@ export default function ClassDetailPage() {
     }
 
     return (
-        <div className="p-4 space-y-5">
+        <div className="px-0 py-2 sm:p-4 space-y-5">
             {/* Breadcrumb + back */}
             <div>
                 <div className="flex items-center gap-2 text-sm text-gray-500">

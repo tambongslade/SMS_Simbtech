@@ -172,7 +172,7 @@ export default function SuperManagerLeaveAndLoansPage() {
     };
 
     return (
-        <div className="max-w-6xl mx-auto p-4 space-y-6">
+        <div className="max-w-6xl mx-auto px-0 py-2 sm:p-4 space-y-6">
             <div>
                 <h1 className="text-2xl font-bold text-gray-900">{t('Leave & loans — approvals')}</h1>
                 <p className="text-sm text-gray-600 mt-0.5">

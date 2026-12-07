@@ -238,7 +238,7 @@ export default function DataSyncPage() {
                 : 'bg-gray-100 text-gray-600';
 
     return (
-        <div className="p-4 md:p-6 space-y-6">
+        <div className="px-0 py-2 sm:p-4 md:p-6 space-y-6">
             <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div>
                     <h1 className="text-2xl font-semibold text-gray-900">Data Synchronisation</h1>

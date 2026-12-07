@@ -193,7 +193,7 @@ export default function ManagerOverviewPage() {
     ]), [analytics, teachers, isLoadingEnhanced, t]);
 
     return (
-        <div className="flex-1 p-4 space-y-6">
+        <div className="flex-1 px-0 py-2 sm:p-4 space-y-6">
             <div>
                 <h1 className="text-xl sm:text-2xl font-bold">{t('Manager Dashboard')}</h1>
                 <p className="text-gray-600">

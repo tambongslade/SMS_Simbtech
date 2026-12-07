@@ -464,7 +464,7 @@ export default function TeacherTimetablePage() {
     // Prevent hydration mismatch by not rendering dynamic content until mounted
     if (!isMounted || isLoadingTimetable) {
         return (
-            <div className="p-6 space-y-6">
+            <div className="px-0 py-2 sm:p-6 space-y-6">
                 <div className="flex justify-between items-center">
                     <div>
                         <h1 className="text-3xl font-bold">{t('My Timetable')}</h1>
@@ -480,7 +480,7 @@ export default function TeacherTimetablePage() {
     }
 
     return (
-        <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+        <div className="px-0 py-2 sm:p-6 space-y-4 sm:space-y-6">
             {/* Header with View Toggle */}
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                 <div>

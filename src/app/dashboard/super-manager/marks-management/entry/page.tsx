@@ -370,7 +370,7 @@ export default function EnterMarksPage() {
   };
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="container mx-auto px-0 py-2 sm:p-6">
       <h1 className="text-2xl font-bold mb-4">Marks Management</h1>
       <MarksManagementTabs />
 

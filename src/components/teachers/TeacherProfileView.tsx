@@ -156,7 +156,7 @@ export const TeacherProfileView: React.FC<TeacherProfileViewProps> = ({ teacherI
 
     if (loader.state === 'loading') {
         return (
-            <div className="max-w-4xl mx-auto p-4 sm:p-6">
+            <div className="max-w-4xl mx-auto px-0 py-2 sm:p-6">
                 <div className="animate-pulse space-y-4">
                     <div className="h-8 bg-gray-200 rounded w-1/3" />
                     <div className="h-40 bg-white rounded-lg shadow-sm" />
@@ -168,7 +168,7 @@ export const TeacherProfileView: React.FC<TeacherProfileViewProps> = ({ teacherI
 
     if (loader.state === 'error') {
         return (
-            <div className="max-w-4xl mx-auto p-4 sm:p-6">
+            <div className="max-w-4xl mx-auto px-0 py-2 sm:p-6">
                 <Link
                     href={backHref}
                     className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 mb-4"
@@ -184,7 +184,7 @@ export const TeacherProfileView: React.FC<TeacherProfileViewProps> = ({ teacherI
     const { teacher } = loader;
 
     return (
-        <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-4">
+        <div className="max-w-4xl mx-auto px-0 py-2 sm:p-6 space-y-4">
             <Link
                 href={backHref}
                 className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
